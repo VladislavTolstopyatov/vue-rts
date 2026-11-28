@@ -12,7 +12,7 @@
           </template>
           <template v-else>
             <span class="save-menu__meta">
-              <b>{{ item.name }}</b>
+              <b>Слот {{ item.slot + 1 }}: {{ item.name }}</b>
               {{ mapLabel(item) }} · групп: {{ item.groups }} · {{ formatDate(item.savedAt) }}
             </span>
             <button type="button" @click="load(item)">Загрузить</button>

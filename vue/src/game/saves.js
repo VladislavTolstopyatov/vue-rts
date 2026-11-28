@@ -17,7 +17,8 @@ import { decodeTerrain } from './terrain.js'
 
 export const SLOT_COUNT = 5
 
-const SAVE_VERSION = 1
+// 2 — в снимок добавлены нации, дипломатия, режим победы и золото наций
+const SAVE_VERSION = 2
 const STORAGE_PREFIX = 'rts:save:'
 
 const slotKey = (slot) => STORAGE_PREFIX + slot
@@ -116,6 +117,11 @@ export const serializeGame = (state) => ({
   selectedIds: state.selectedIds,
   paused: state.paused,
   gameOver: state.gameOver,
+  // Нации, дипломатия, режим победы и накопленное золото — часть состояния мира
+  nations: state.nations,
+  relations: state.relations,
+  victory: state.victory,
+  gold: state.gold,
   map: {
     width: state.map.width,
     height: state.map.height,
@@ -152,6 +158,10 @@ export const deserializeGame = (snapshot) => {
     scenarioName: snapshot.scenarioName,
     startedGroups: snapshot.startedGroups,
     homeView: snapshot.homeView,
+    nations: snapshot.nations,
+    relations: snapshot.relations,
+    victory: snapshot.victory,
+    gold: snapshot.gold,
     elements,
     events,
     selectedIds: snapshot.selectedIds,
