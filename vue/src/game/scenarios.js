@@ -162,13 +162,14 @@ export const createScenarioResources = (config = {}, groups) => Object.fromEntri
 )
 
 // Нации и дипломатия сценария: нации объявлены в нём либо выведены из групп на карте,
-// отношения по умолчанию — каждая пара «враги»; плюс режим победы и золото наций
+// отношения по умолчанию — каждая пара «враги» (сценарий может переопределить пары);
+// плюс режим победы и золото наций
 const createScenarioPolitics = (scenario, groups) => {
   const nations = (scenario.nations?.length ? scenario.nations : [...groups].map(id => ({ id, name: `Нация ${id}` })))
     .map(nation => createNation(nation.id, nation.name))
   return {
     nations,
-    relations: createRelations(nations.map(nation => nation.id)),
+    relations: { ...createRelations(nations.map(nation => nation.id)), ...(scenario.relations ?? {}) },
     // Режим победы сценария (destruction/extermination/economy) и порог золота для economy
     victory: scenario.victory ?? { mode: 'destruction' },
     // Накопленное золото наций (наполняется доставкой ресурсов)

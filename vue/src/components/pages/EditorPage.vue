@@ -7,7 +7,14 @@
         :grid-size="GRID_SIZE"
         :groups="groups"
         :resources="resources"
+        :nation-names="nationNames"
+        :victory="victory"
+        :relations="relations"
         @resource-change="onResourceChange"
+        @nation-name="onNationName"
+        @victory-mode="onVictoryMode"
+        @victory-goal="onVictoryGoal"
+        @relation-change="onRelationChange"
         @apply-size="applySize"
         @save="saveScenario"
         @run="runScenario"
@@ -38,6 +45,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ROUTES } from '@/router/index.js'
 import { GRID_SIZE, TERRAIN_CODES, TERRAIN_TYPES, createTerrain, encodeTerrain, isWater } from '@/game/terrain.js'
 import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource, isOccupied, getTypeKey } from '@/game/objects.js'
+import { relationKey } from '@/game/nations.js'
 import { createScenarioElements, createScenarioResources, restoreScenarioTerrain } from '@/game/scenarios.js'
 import { saveCustomScenario, getCustomScenario } from '@/game/customScenarios.js'
 import EditorMap from '@/components/editor/EditorMap.vue'
@@ -56,6 +64,10 @@ const name = ref('Новый сценарий')
 const terrain = ref(createTerrain(size.value, size.value))
 const objects = ref([])
 const resources = ref({})
+// Политика наций: имена по группам, режим победы и отношения пар (враги по умолчанию)
+const nationNames = ref({})
+const victory = ref({ mode: 'destruction', goal: 500 })
+const relations = ref({})
 const editId = ref(null)
 let terrainEdited = false
 const message = ref(null)
@@ -160,6 +172,23 @@ const onResourceChange = ({ group, key, value }) => {
   resources.value = { ...resources.value, [group]: { ...current, [key]: value } }
 }
 
+// Политика наций: имя, режим победы и отношение пары
+const onNationName = ({ group, value }) => {
+  nationNames.value = { ...nationNames.value, [group]: value }
+}
+
+const onVictoryMode = (mode) => {
+  victory.value = { ...victory.value, mode }
+}
+
+const onVictoryGoal = (value) => {
+  victory.value = { ...victory.value, goal: Math.max(1, Math.floor(Number(value) || 1)) }
+}
+
+const onRelationChange = ({ a, b, relation }) => {
+  relations.value = { ...relations.value, [relationKey(a, b)]: relation }
+}
+
 const resetTool = () => {
   tool.value = { kind: 'terrain', value: TERRAIN_TYPES.GRASS, brush: 1, group: tool.value.group }
 }
@@ -206,6 +235,15 @@ const buildScenario = () => ({
   },
   objects: objects.value.map(toScenarioRow),
   resources: JSON.parse(JSON.stringify(resources.value)),
+  // Нации: группы с объектами карты; пустое имя заменяется «Нация N»
+  nations: groups.value.map(group => ({
+    id: group,
+    name: (nationNames.value[group] ?? '').trim() || `Нация ${group}`,
+  })),
+  victory: victory.value.mode === 'economy'
+    ? { mode: 'economy', goal: victory.value.goal }
+    : { mode: victory.value.mode },
+  relations: JSON.parse(JSON.stringify(relations.value)),
 })
 
 const saveScenario = () => {
@@ -241,6 +279,14 @@ const loadScenario = (id) => {
   const set = new Set(objects.value.filter(element => element.group).map(element => element.group))
   set.add(1)
   resources.value = createScenarioResources(scenario.resources, set)
+  nationNames.value = Object.fromEntries(
+    (scenario.nations ?? []).map(nation => [nation.id, nation.name]),
+  )
+  victory.value = {
+    mode: scenario.victory?.mode ?? 'destruction',
+    goal: scenario.victory?.goal ?? 500,
+  }
+  relations.value = { ...(scenario.relations ?? {}) }
 }
 
 const applyRoute = () => {

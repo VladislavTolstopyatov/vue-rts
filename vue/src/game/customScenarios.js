@@ -1,6 +1,7 @@
 // Кастомные сценарии из редактора карт: список в localStorage.
 // Сценарий — данные карты (NxN секций, тайлы местности), объекты строками
-// [kind, TYPE_KEY, x, y, group] и начальные ресурсы групп.
+// [kind, TYPE_KEY, x, y, group], начальные ресурсы групп и политика наций:
+// nations [{id, name}], victory {mode, goal?}, relations {«a:b»: 'enemy'|'ally'}.
 const STORAGE_KEY = 'rts:custom-scenarios'
 
 const readAll = () => {
