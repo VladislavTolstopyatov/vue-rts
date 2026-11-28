@@ -4,31 +4,17 @@ import {
   BUILDING_TYPES,
   isUnit,
   isBuilding,
+  isResource,
+  isOccupied,
   getDepth,
   createUnit,
   createBuilding,
   findSpawnPoint,
-  circleOverlapsBuilding,
 } from '@/game/objects.js'
 import { EVENT_TYPES, issueOrders, nextFrame } from '@/game/events.js'
 import { createScenarioState, getScenario } from '@/game/scenarios.js'
+import { saveGame, loadGameSnapshot, deserializeGame } from '@/game/saves.js'
 import { isWater } from '@/game/terrain.js'
-
-// Проверка, занята ли точка другим объектом (коллизия)
-const isOccupied = (x, y, radius, elements, ignoreId = null) => {
-  // Защита от ошибок: если elements не массив, ничего не проверяем
-  if (!Array.isArray(elements)) return false
-
-  return elements.some(el => {
-    if (el.id === ignoreId) return false
-    if (el.kind === 'building') {
-      return circleOverlapsBuilding(x, y, radius, el)
-    } else {
-      const dist = Math.hypot(el.x - x, el.y - y)
-      return dist < (el.type.radius + radius)
-    }
-  })
-}
 
 const MUTATIONS = {
   SET_SELECTED: 'SET_SELECTED',
@@ -37,6 +23,7 @@ const MUTATIONS = {
   SET_PAUSED: 'SET_PAUSED',
   SET_GAME_OVER: 'SET_GAME_OVER',
   START: 'START',
+  RESTORE: 'RESTORE',
   TICK: 'TICK',
 }
 
@@ -44,9 +31,10 @@ const FORMATION_SPACING = 24
 
 // Конец игры: у одной группы остались все объекты, а остальные группы исчезли.
 // Проверяется после каждого кадра — сработает, как только в игре появятся смерти объектов.
+// Объекты ресурсов групп не имеют и на исход не влияют.
 const detectGameOver = (state) => {
   if (state.startedGroups < 2 || state.gameOver) return null
-  const alive = new Set(state.elements.map(element => element.group))
+  const alive = new Set(state.elements.filter(element => element.group).map(element => element.group))
   if (alive.size > 1) return null
   return { winner: alive.size ? [...alive][0] : null }
 }
@@ -82,6 +70,9 @@ export default {
     isPaused: (state) => state.paused,
     getGameOver: (state) => state.gameOver,
     getScenarioId: (state) => state.scenarioId,
+    // Начальные (и текущие) ресурсы групп: { [group]: { gold, wood, food } }
+    getResources: (state) => state.resources,
+    getScenarioName: (state) => state.scenarioName,
     // Куда встаёт камера при запуске сценария
     getHomeView: (state) => state.homeView,
   },
@@ -104,6 +95,10 @@ export default {
     [MUTATIONS.START]: (state, fresh) => {
       Object.assign(state, fresh)
     },
+    // Полная замена состояния сохранённой игры
+    [MUTATIONS.RESTORE]: (state, restored) => {
+      Object.assign(state, restored)
+    },
     [MUTATIONS.TICK]: (state, delta) => {
       state.elements.forEach(element => {
         if (isUnit(element)) element.attackCooldown = Math.max(0, element.attackCooldown - delta)
@@ -122,6 +117,15 @@ export default {
     start: (store, id) => {
       if (!getScenario(id)) return
       store.commit(MUTATIONS.START, createScenarioState(id))
+    },
+    // Сохранение текущей игры в слот
+    save: (store, slot) => saveGame(slot, store.state),
+    // Загрузка сохранённой игры: мир заменяется снимком (вместе с активными событиями)
+    load: (store, slot) => {
+      const snapshot = loadGameSnapshot(slot)
+      if (!snapshot) return false
+      store.commit(MUTATIONS.RESTORE, deserializeGame(snapshot))
+      return true
     },
     togglePause: (store) => {
       store.commit(MUTATIONS.SET_PAUSED, !store.state.paused)
@@ -171,7 +175,7 @@ export default {
       ]
 
       // Если хотя бы один угол попадает в воду, отменяем стройку
-      if (corners.some(corner => isWater(corner.x, corner.y))) {
+      if (corners.some(corner => isWater(map, corner.x, corner.y))) {
         console.warn("Нельзя строить на воде (задевает край)!")
         return
       }
@@ -198,9 +202,11 @@ export default {
       if (!selected.length) return
 
       const target = targetId !== null && store.state.elements.find(element => element.id === targetId)
-      const attackers = target ? selected.filter(unit => unit.group !== target.group) : []
+      // Ресурсы не атакуются: клик по ним — приказ идти к объекту
+      const attackTarget = target && !isResource(target) ? target : null
+      const attackers = attackTarget ? selected.filter(unit => unit.group !== attackTarget.group) : []
       const units = selected.filter(unit => !attackers.includes(unit))
-      const attackOrders = attackers.map(unit => ({ elementId: unit.id, targetId: target.id }))
+      const attackOrders = attackers.map(unit => ({ elementId: unit.id, targetId: attackTarget.id }))
 
       const destination = worldToScreen(x, y, map.gridSize)
       const columns = Math.ceil(Math.sqrt(units.length))
@@ -219,24 +225,24 @@ export default {
 
         // 1. Проверка на воду
         const canSwim = unit.canSwim || false
-        if (isWater(point.x, point.y) && !canSwim) {
+        if (isWater(map, point.x, point.y) && !canSwim) {
           return null
         }
 
         // 2. Проверка на наложение: точка занята другим объектом — сдвигаем по диагонали,
-        // пока не освободится (и не попадём в воду)
+        // пока не освободится (и не попадёт в воду)
         let finalX = point.x
         let finalY = point.y
         let attempts = 0
         // Плавающий юнит может быть сдвинут в воду, сухопутному вода в натиске запрещена
-        while ((isOccupied(finalX, finalY, unit.type.radius, store.state.elements, unit.id) || (!unit.canSwim && isWater(finalX, finalY))) && attempts < 10) {
+        while ((isOccupied(finalX, finalY, unit.type.radius, store.state.elements, unit.id) || (!unit.canSwim && isWater(map, finalX, finalY))) && attempts < 10) {
           finalX += 20
           finalY += 20
           attempts++
         }
 
         // Натиск не нашёл свободного сухого места — приказ в воду сухопутному юниту отбрасывается
-        if (!unit.canSwim && isWater(finalX, finalY)) return null
+        if (!unit.canSwim && isWater(map, finalX, finalY)) return null
 
         return { elementId: unit.id, x: finalX, y: finalY }
       })

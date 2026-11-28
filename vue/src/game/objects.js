@@ -1,7 +1,9 @@
-// Объекты мира: юниты и здания. Характеристики объекта задаются его типом из UNIT_TYPES / BUILDING_TYPES.
+// Объекты мира: юниты, здания и объекты ресурсов.
+// Характеристики объекта задаются его типом из UNIT_TYPES / BUILDING_TYPES / RESOURCE_TYPES.
 export const OBJECT_KINDS = {
   UNIT: 'unit',
   BUILDING: 'building',
+  RESOURCE: 'resource',
 }
 
 // attack: damage — сколько здоровья снимает удар, interval — секунд между ударами (скорость атаки),
@@ -25,6 +27,21 @@ export const BUILDING_TYPES = {
   TOWER: { name: 'Башня', size: 160, height: 40, maxHealth: 800, color: '#7a8a9c', spawns: [] },
 }
 
+// Объекты ресурсов: не принадлежат группам, не разрушаются, мешают движению.
+// resource — ключ запаса, amount — сколько ресурса в объекте.
+export const RESOURCE_TYPES = {
+  GOLD_MINE: { name: 'Золотая жила', size: 80, height: 26, color: '#d9b545', resource: 'gold', amount: 500 },
+  FOREST: { name: 'Роща', size: 120, height: 34, color: '#2f6b33', resource: 'wood', amount: 400 },
+  BERRY: { name: 'Ягодные кусты', size: 60, height: 14, color: '#b04a72', resource: 'food', amount: 200 },
+}
+
+// Подписи запасов ресурсов (для интерфейса: начальные ресурсы групп и объекты ресурсов)
+export const RESOURCE_LABELS = {
+  gold: 'Золото',
+  wood: 'Дерево',
+  food: 'Еда',
+}
+
 // Группы игроков: число групп не ограничено. Цвет группы — обводка юнита и флаг на здании.
 // Первые группы берут цвета из списка, следующие — оттенок по номеру группы.
 export const GROUP_COLORS = ['#3d7be0', '#d6453a', '#8e5ad6', '#3fae5a', '#e0912f', '#2fb5b5', '#d64f9c', '#c9c23a']
@@ -33,6 +50,9 @@ export const getGroupColor = (group) => GROUP_COLORS[group - 1] ?? `hsl(${(group
 export const getGroupName = (group) => `Группа ${group}`
 
 let nextId = 1
+
+// Продолжение нумерации id с сохранённой игры: новые объекты не переиспользуют старые id
+export const setNextElementId = (value) => { nextId = value }
 
 export const createUnit = (type, x, y, group = 1) => ({
   id: nextId++,
@@ -57,8 +77,51 @@ export const createBuilding = (type, x, y, group = 1) => ({
   health: type.maxHealth,
 })
 
+export const createResource = (type, x, y) => ({
+  id: nextId++,
+  kind: OBJECT_KINDS.RESOURCE,
+  type,
+  x,
+  y,
+  amount: type.amount,
+})
+
 export const isUnit = (object) => object.kind === OBJECT_KINDS.UNIT
 export const isBuilding = (object) => object.kind === OBJECT_KINDS.BUILDING
+export const isResource = (object) => object.kind === OBJECT_KINDS.RESOURCE
+
+// Всё, что мешает движению юнита: здания и объекты ресурсов (у обоих квадратное основание)
+export const isObstacle = (object) => isBuilding(object) || isResource(object)
+
+// Ключ типа объекта в его таблице типов — для сериализации при сохранении игры и сценария.
+// Сравнение по имени: объекты приходят из реактивных хранилищ (Vuex, ref) как прокси,
+// и прямое сравнение ссылок с таблицей типов всегда ложно.
+const TYPE_TABLES = {
+  [OBJECT_KINDS.UNIT]: UNIT_TYPES,
+  [OBJECT_KINDS.BUILDING]: BUILDING_TYPES,
+  [OBJECT_KINDS.RESOURCE]: RESOURCE_TYPES,
+}
+
+export const getTypeKey = (element) => {
+  const table = TYPE_TABLES[element.kind]
+  if (!table || !element.type) return null
+  return Object.keys(table).find(key => table[key].name === element.type.name) ?? null
+}
+
+// Проверка, занята ли точка другим объектом (коллизия). Здания и объекты ресурсов
+// проверяются квадратным основанием, юниты — кругом своего радиуса.
+export const isOccupied = (x, y, radius, elements, ignoreId = null) => {
+  // Защита от ошибок: если elements не массив, ничего не проверяем
+  if (!Array.isArray(elements)) return false
+
+  return elements.some(el => {
+    if (el.id === ignoreId) return false
+    if (el.kind === OBJECT_KINDS.UNIT) {
+      return Math.hypot(el.x - x, el.y - y) < (el.type.radius + radius)
+    }
+    return circleOverlapsBuilding(x, y, radius, el)
+  })
+}
 
 // Задевает ли круг радиуса radius с центром (x, y) квадратное основание здания
 export const circleOverlapsBuilding = (x, y, radius, building) => {
@@ -78,14 +141,14 @@ const SPAWN_GAP = 6
 const SPAWN_POINTS_PER_RING = 12
 const SPAWN_MAX_RINGS = 8
 
-// Свободная точка рядом со зданием для нового юнита: не в здании, не на другом юните, внутри карты.
-// Кольца расходятся от основания здания; поиск начинается с угла, ближнего к зрителю (+x, +y).
+// Свободная точка рядом со зданием для нового юнита: не в препятствии, не на другом юните,
+// внутри карты. Кольца расходятся от основания здания; поиск начинается с угла, ближнего к зрителю (+x, +y).
 export const findSpawnPoint = (building, unitType, elements, map) => {
   const radius = unitType.radius
-  const buildings = elements.filter(isBuilding)
+  const obstacles = elements.filter(isObstacle)
   const units = elements.filter(isUnit)
-  const isFree = (x, y) => Math.abs(x) <= map.width / 2 && Math.abs(y) <= map.height / 2 && !isWater(x, y, radius)
-    && !buildings.some(other => circleOverlapsBuilding(x, y, radius + 1, other))
+  const isFree = (x, y) => Math.abs(x) <= map.width / 2 && Math.abs(y) <= map.height / 2 && !isWater(map, x, y, radius)
+    && !obstacles.some(other => circleOverlapsBuilding(x, y, radius + 1, other))
     && !units.some(unit => Math.hypot(unit.x - x, unit.y - y) < unit.type.radius + radius + 2)
 
   for (let ring = 0; ring < SPAWN_MAX_RINGS; ring++) {

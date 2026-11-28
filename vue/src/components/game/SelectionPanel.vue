@@ -11,8 +11,12 @@
       </template>
       <template v-else-if="objects.length === 1">
         <b>{{ objects[0].type.name }}</b>
-        <div>{{ getGroupName(objects[0].group) }}</div>
-        <div>Здоровье: {{ objects[0].health }} / {{ objects[0].type.maxHealth }}</div>
+        <div v-if="objects[0].kind !== 'resource'">{{ getGroupName(objects[0].group) }}</div>
+        <!-- Объекты ресурсов не разрушаются: вместо здоровья — оставшийся запас -->
+        <div v-if="objects[0].kind === 'resource'">
+          {{ RESOURCE_LABELS[objects[0].type.resource] }}: {{ objects[0].amount }}
+        </div>
+        <div v-else>Здоровье: {{ objects[0].health }} / {{ objects[0].type.maxHealth }}</div>
         <div v-if="objects[0].type.speed">Скорость: {{ objects[0].type.speed }}</div>
         <div v-if="objects[0].type.attack">
           Атака: {{ objects[0].type.attack.damage }} урона раз в {{ objects[0].type.attack.interval }} с
@@ -59,7 +63,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { UNIT_TYPES, getGroupName } from '@/game/objects.js'
+import { UNIT_TYPES, RESOURCE_LABELS, getGroupName } from '@/game/objects.js'
 
 const props = defineProps({
   objects: { type: Array, required: true },

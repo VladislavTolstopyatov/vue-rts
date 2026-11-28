@@ -1,7 +1,10 @@
-// Подготовленные сценарии: расстановка зданий и юнитов по группам.
-// Объект задается строкой [kind, TYPE_KEY, x, y, group]. Запуск сценария пересоздаёт состояние модуля game.
+// Подготовленные и пользовательские сценарии. Объект задается строкой
+// [kind, TYPE_KEY, x, y, group] (у объектов ресурсов группы нет). Запуск сценария
+// пересоздаёт состояние модуля game.
 import { createMap, worldToScreen } from './map.js'
-import { UNIT_TYPES, BUILDING_TYPES, createUnit, createBuilding } from './objects.js'
+import { GRID_SIZE, createTerrain, decodeTerrain } from './terrain.js'
+import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource } from './objects.js'
+import { getCustomScenario } from './customScenarios.js'
 
 export const SCENARIOS = [
   {
@@ -115,27 +118,73 @@ SCENARIOS.push({
   objects: createCircleOfGroups(6, 900),
 })
 
+// Сценарий ищется сначала среди подготовленных, затем среди кастомных из редактора
 export const getScenario = (id) => SCENARIOS.find(scenario => scenario.id === id)
+  ?? (typeof id === 'string' ? getCustomScenario(id) : null)
 
-// Начальное состояние модуля game для сценария
-export const createScenarioState = (id) => {
-  const scenario = getScenario(id) ?? SCENARIOS[0]
-  const elements = scenario.objects.map(([kind, type, x, y, group]) => kind === 'unit'
-    ? createUnit(UNIT_TYPES[type], x, y, group)
-    : createBuilding(BUILDING_TYPES[type], x, y, group))
-  const groups = new Set(elements.map(element => element.group))
+// Строка объекта сценария → объект мира. Неизвестный тип пропускается (сценарий мог быть
+// сохранён другой версией игры).
+export const createScenarioElement = ([kind, typeKey, x, y, group]) => {
+  if (kind === 'unit' && UNIT_TYPES[typeKey]) return createUnit(UNIT_TYPES[typeKey], x, y, group)
+  if (kind === 'building' && BUILDING_TYPES[typeKey]) return createBuilding(BUILDING_TYPES[typeKey], x, y, group)
+  if (kind === 'resource' && RESOURCE_TYPES[typeKey]) return createResource(RESOURCE_TYPES[typeKey], x, y)
+  return null
+}
+
+export const createScenarioElements = (rows) => rows
+  .map(createScenarioElement)
+  .filter(Boolean)
+
+// Начальные ресурсы групп: у каждой группы с объектами — свой набор, отсутствующим в
+// конфигурации группам — нули
+export const createScenarioResources = (config = {}, groups) => Object.fromEntries(
+  [...groups].map(group => [group, { gold: 0, wood: 0, food: 0, ...config[group] }]),
+)
+
+const createCustomState = (scenario) => {
+  const map = {
+    width: scenario.n * scenario.gridSize,
+    height: scenario.n * scenario.gridSize,
+    gridSize: scenario.gridSize,
+    terrain: decodeTerrain(scenario.terrain.codes, scenario.terrain.cols, scenario.terrain.rows),
+  }
+  const elements = createScenarioElements(scenario.objects)
+  const groups = new Set(elements.filter(element => element.group).map(element => element.group))
   return {
-    map: createMap(3200, 2400, 40),
+    map,
     scenarioId: scenario.id,
-    // Сколько групп было на карте при запуске; конец игры проверяется только если их было несколько
+    scenarioName: scenario.name,
     startedGroups: groups.size,
-    // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
-    homeView: createHomeView(elements, 40),
+    homeView: createHomeView(elements, map.gridSize),
     elements,
     events: [],
     selectedIds: [],
     paused: false,
     gameOver: null,
+    resources: createScenarioResources(scenario.resources, groups),
+  }
+}
+
+// Начальное состояние модуля game для сценария
+export const createScenarioState = (id) => {
+  const scenario = getScenario(id) ?? SCENARIOS[0]
+  if (scenario.custom) return createCustomState(scenario)
+  const elements = createScenarioElements(scenario.objects)
+  const groups = new Set(elements.filter(element => element.group).map(element => element.group))
+  return {
+    map: createMap(3200, 2400, GRID_SIZE),
+    scenarioId: scenario.id,
+    scenarioName: scenario.name,
+    // Сколько групп было на карте при запуске; конец игры проверяется только если их было несколько
+    startedGroups: groups.size,
+    // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
+    homeView: createHomeView(elements, GRID_SIZE),
+    elements,
+    events: [],
+    selectedIds: [],
+    paused: false,
+    gameOver: null,
+    resources: createScenarioResources({}, groups),
   }
 }
 
@@ -148,3 +197,8 @@ const createHomeView = (elements, gridSize) => {
   const y = source.reduce((sum, element) => sum + element.y, 0) / source.length
   return worldToScreen(x, y, gridSize)
 }
+
+// Местность сохранённого сценария: коды декодируются в сетку клеток
+export const restoreScenarioTerrain = (scenario) => scenario.terrain
+  ? decodeTerrain(scenario.terrain.codes, scenario.terrain.cols, scenario.terrain.rows)
+  : createTerrain(scenario.n, scenario.n)
