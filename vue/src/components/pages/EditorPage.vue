@@ -128,13 +128,14 @@ const placeObject = ({ x, y }) => {
   const type = TYPE_TABLES[current.kind]?.[current.value]
   if (!type) return
   // Плавающий юнит может стоять на воде, остальное размещается только на суше.
-  // У зданий и объектов ресурсов ни один угол основания не должен задевать воду — как при стройке в игре
-  const inflation = current.kind === 'unit' ? 0 : type.size / 2
+  // У зданий ни один угол квадратного основания не должен задевать воду — как при стройке в игре
+  const inflation = current.kind === 'building' ? type.size / 2 : 0
   if (isWater(map.value, x, y, inflation) && !type.canSwim) {
     flash('Нельзя размещать на воде')
     return
   }
-  const radius = current.kind === 'unit' ? type.radius : type.size / 2
+  // Юниты и месторождения круглые, здания — квадратные
+  const radius = type.radius ?? type.size / 2
   if (isOccupied(x, y, radius, objects.value)) {
     flash('Место занято другим объектом')
     return
@@ -143,15 +144,15 @@ const placeObject = ({ x, y }) => {
     ? createUnit(type, x, y, current.group)
     : current.kind === 'building'
       ? createBuilding(type, x, y, current.group)
-      : createResource(type, x, y)
+      : createResource(current.value, x, y)
   objects.value.push(element)
 }
 
-// Объект под точкой: юнит — круг радиуса с запасом, у остального — квадратное основание
+// Объект под точкой: юниты и месторождения — круг радиуса с запасом, здания — квадратное основание
 const findElementAt = (x, y, elements) => {
   for (let index = elements.length - 1; index >= 0; index--) {
     const element = elements[index]
-    if (element.kind === 'unit') {
+    if (element.kind !== 'building') {
       if (Math.hypot(element.x - x, element.y - y) < element.type.radius + 4) return element
       continue
     }
@@ -217,9 +218,9 @@ const clearObjects = () => {
 }
 
 // Объекты мира → строки [kind, TYPE_KEY, x, y, group] для хранения сценария
-// (getTypeKey знает все виды объектов; у ресурсов группы нет)
+// (getTypeKey знает все виды объектов; у месторождений вместо группы — запас)
 const toScenarioRow = (element) => element.kind === 'resource'
-  ? ['resource', getTypeKey(element), Math.round(element.x), Math.round(element.y)]
+  ? ['resource', getTypeKey(element), Math.round(element.x), Math.round(element.y), element.stock]
   : [element.kind, getTypeKey(element), Math.round(element.x), Math.round(element.y), element.group]
 
 const buildScenario = () => ({

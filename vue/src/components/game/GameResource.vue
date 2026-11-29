@@ -1,7 +1,7 @@
 <template>
   <g
-      class="game-resource"
       :data-element-id="resource.id"
+      :transform="`translate(${position.x} ${position.y})`"
       role="button"
       :aria-label="resource.type.name"
       :aria-pressed="selected"
@@ -10,19 +10,16 @@
       @keydown.enter.stop.prevent="emit('select')"
       @keydown.space.stop.prevent="emit('select')"
   >
-    <polygon :points="faces.left" :fill="resource.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.8)" />
-    <polygon :points="faces.right" :fill="resource.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.65)" />
-    <polygon :points="faces.roof" :fill="resource.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" />
-    <text
-        :x="faces.top.x"
-        :y="faces.top.y - 8"
-        fill="#f0f4e7"
-        font-size="13"
-        text-anchor="middle"
-        style="paint-order: stroke; stroke: #1b2719; stroke-width: 3px; pointer-events: none"
-    >
-      {{ resource.amount }}
-    </text>
+    <ellipse cx="0" cy="0" rx="24" ry="9" fill="#263c24" :stroke="selected ? '#ffe08a' : 'none'" />
+    <g v-if="resource.resourceType === 'wood'">
+      <path d="M -10,1 V -16 M 10,0 V -17" stroke="#725034" stroke-width="5" />
+      <path d="M -22,-8 L -10,-35 L 2,-8 Z M -3,-9 L 10,-41 L 23,-9 Z" :fill="resource.type.color" stroke="#263c24" />
+    </g>
+    <g v-else stroke="#353832" stroke-linejoin="round">
+      <path d="M -22,0 L -17,-15 L -8,-20 L 2,-11 L 7,1 Z" :fill="resource.type.color" />
+      <path d="M -5,4 L 1,-18 L 13,-26 L 22,-15 L 23,0 Z" :fill="resource.type.color" />
+      <path d="M 1,-18 L 9,-12 L 22,-15 M 9,-12 L 7,3" fill="none" />
+    </g>
   </g>
 </template>
 
@@ -36,36 +33,5 @@ const props = defineProps({
   selected: { type: Boolean, default: false },
 })
 const emit = defineEmits(['select'])
-
-const stroke = computed(() => props.selected ? '#ffe08a' : '#3b2a17')
-
-// Квадратное основание в мире → ромб на экране; стены поднимаются на высоту объекта
-const faces = computed(() => {
-  const { x, y, type } = props.resource
-  const half = type.size / 2
-  const corner = (dx, dy) => worldToScreen(x + dx, y + dy, props.gridSize)
-  const north = corner(-half, -half)
-  const east = corner(half, -half)
-  const south = corner(half, half)
-  const west = corner(-half, half)
-  const up = (point) => ({ x: point.x, y: point.y - type.height })
-  const toPoints = (points) => points.map(point => `${point.x},${point.y}`).join(' ')
-
-  return {
-    top: up(worldToScreen(x, y, props.gridSize)),
-    left: toPoints([west, south, up(south), up(west)]),
-    right: toPoints([south, east, up(east), up(south)]),
-    roof: toPoints([up(north), up(east), up(south), up(west)]),
-  }
-})
+const position = computed(() => worldToScreen(props.resource.x, props.resource.y, props.gridSize))
 </script>
-
-<style scoped lang="scss">
-.game-resource {
-  cursor: pointer;
-
-  &:focus:not(:focus-visible) {
-    outline: none;
-  }
-}
-</style>

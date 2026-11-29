@@ -1,6 +1,6 @@
 // Подготовленные и пользовательские сценарии. Объект задается строкой
-// [kind, TYPE_KEY, x, y, group] (у объектов ресурсов группы нет). Запуск сценария
-// пересоздаёт состояние модуля game.
+// [kind, TYPE_KEY, x, y, group] (у месторождений вместо группы — начальный запас).
+// Запуск сценария пересоздаёт состояние модуля game.
 import { createMap, worldToScreen } from './map.js'
 import { GRID_SIZE, createTerrain, decodeTerrain } from './terrain.js'
 import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource } from './objects.js'
@@ -26,7 +26,7 @@ export const SCENARIOS = [
       ['unit', 'VILLAGER', -400, -350, 1],
       ['unit', 'VILLAGER', -350, -400, 1],
       ['unit', 'MILITIA', -500, -200, 1],
-      ['unit', 'MILITIA', -450, -10, 1],
+      ['unit', 'ARCHER', -450, -10, 1],
       ['unit', 'SCOUT', -500, -600, 1],
       // Группа 2 — справа
       ['building', 'TOWN_CENTER', 700, -300, 2],
@@ -35,12 +35,12 @@ export const SCENARIOS = [
       ['unit', 'VILLAGER', 520, -260, 2],
       ['unit', 'MILITIA', 560, -80, 2],
       ['unit', 'MILITIA', 560, -20, 2],
-      ['unit', 'MILITIA', 600, 40, 2],
+      ['unit', 'ARCHER', 600, 40, 2],
       // Группа 3 — снизу
       ['building', 'HOUSE', -200, 600, 3],
       ['building', 'BARRACKS', 80, 640, 3],
       ['unit', 'MILITIA', -60, 480, 3],
-      ['unit', 'MILITIA', 0, 480, 3],
+      ['unit', 'ARCHER', 0, 480, 3],
       ['unit', 'SCOUT', 60, 480, 3],
       ['unit', 'SCOUT', 120, 480, 3],
     ],
@@ -61,7 +61,7 @@ export const SCENARIOS = [
       ['building', 'HOUSE', -970, -1130, 1],
       ['unit', 'VILLAGER', -950, -850, 1],
       ['unit', 'MILITIA', -890, -810, 1],
-      ['unit', 'MILITIA', -1000, -800, 1],
+      ['unit', 'ARCHER', -1000, -800, 1],
       ['unit', 'SCOUT', -830, -900, 1],
       // Группа 2 — нижний угол
       ['building', 'TOWN_CENTER', 1150, 950, 2],
@@ -69,7 +69,7 @@ export const SCENARIOS = [
       ['building', 'HOUSE', 970, 1130, 2],
       ['unit', 'VILLAGER', 950, 850, 2],
       ['unit', 'MILITIA', 890, 810, 2],
-      ['unit', 'MILITIA', 1000, 800, 2],
+      ['unit', 'ARCHER', 1000, 800, 2],
       ['unit', 'SCOUT', 830, 900, 2],
     ],
   },
@@ -89,18 +89,21 @@ export const SCENARIOS = [
       ['building', 'HOUSE', -1330, -790, 1],
       ['unit', 'VILLAGER', -900, -930, 1],
       ['unit', 'MILITIA', -960, -870, 1],
+      ['unit', 'ARCHER', -920, -830, 1],
       ['unit', 'SCOUT', -840, -1010, 1],
       // Группа 2 — левый угол
       ['building', 'TOWN_CENTER', -1150, 950, 2],
       ['building', 'HOUSE', -1330, 790, 2],
       ['unit', 'VILLAGER', -900, 930, 2],
       ['unit', 'MILITIA', -960, 870, 2],
+      ['unit', 'ARCHER', -920, 830, 2],
       ['unit', 'SCOUT', -840, 1010, 2],
       // Группа 3 — нижний угол
       ['building', 'TOWN_CENTER', 1150, 950, 3],
       ['building', 'HOUSE', 1330, 790, 3],
       ['unit', 'VILLAGER', 900, 930, 3],
       ['unit', 'MILITIA', 960, 870, 3],
+      ['unit', 'ARCHER', 920, 830, 3],
       ['unit', 'SCOUT', 840, 1010, 3],
     ],
   },
@@ -124,7 +127,7 @@ const createCircleOfGroups = (count, radius) => Array.from({ length: count }, (_
     ['unit', 'VILLAGER', ...at(140, 0), group],
     ['unit', 'MILITIA', ...at(140, 40), group],
     ['unit', 'MILITIA', ...at(180, -40), group],
-    ['unit', 'MILITIA', ...at(180, 0), group],
+    ['unit', 'ARCHER', ...at(180, 0), group],
     ['unit', 'SCOUT', ...at(180, 40), group],
   ]
 }).flat()
@@ -132,9 +135,10 @@ const createCircleOfGroups = (count, radius) => Array.from({ length: count }, (_
 SCENARIOS.push({
   id: 'sixway',
   name: 'Шесть наций',
-  description: 'Шесть наций по кругу, у каждой база и отряд.',
+  description: 'Шесть наций по кругу. Для победы доставьте 500 золота на склады своей нации.',
   nations: Array.from({ length: 6 }, (_, index) => ({ id: index + 1, name: `Нация ${index + 1}` })),
   victory: { mode: 'economy', goal: 500 },
+  goldDepositStock: 100,
   objects: createCircleOfGroups(6, 900),
 })
 
@@ -143,11 +147,12 @@ export const getScenario = (id) => SCENARIOS.find(scenario => scenario.id === id
   ?? (typeof id === 'string' ? getCustomScenario(id) : null)
 
 // Строка объекта сценария → объект мира. Неизвестный тип пропускается (сценарий мог быть
-// сохранён другой версией игры).
-export const createScenarioElement = ([kind, typeKey, x, y, group]) => {
-  if (kind === 'unit' && UNIT_TYPES[typeKey]) return createUnit(UNIT_TYPES[typeKey], x, y, group)
-  if (kind === 'building' && BUILDING_TYPES[typeKey]) return createBuilding(BUILDING_TYPES[typeKey], x, y, group)
-  if (kind === 'resource' && RESOURCE_TYPES[typeKey]) return createResource(RESOURCE_TYPES[typeKey], x, y)
+// сохранён другой версией игры). Пятый элемент строки: у юнитов и зданий — группа,
+// у месторождений — начальный запас (по умолчанию — запас типа).
+export const createScenarioElement = ([kind, typeKey, x, y, extra]) => {
+  if (kind === 'unit' && UNIT_TYPES[typeKey]) return createUnit(UNIT_TYPES[typeKey], x, y, extra)
+  if (kind === 'building' && BUILDING_TYPES[typeKey]) return createBuilding(BUILDING_TYPES[typeKey], x, y, extra)
+  if (kind === 'resource' && RESOURCE_TYPES[typeKey]) return createResource(typeKey, x, y, extra)
   return null
 }
 
@@ -160,6 +165,23 @@ export const createScenarioElements = (rows) => rows
 export const createScenarioResources = (config = {}, groups) => Object.fromEntries(
   [...groups].map(group => [group, { gold: 0, wood: 0, food: 0, ...config[group] }]),
 )
+
+// Экономическая обстановка встроенных сценариев: вокруг каждого городского центра —
+// склад своей нации и четыре месторождения. В кастомных сценариях из редактора склады
+// и месторождения автор расставляет сам.
+const createEconomyElements = (elements, scenario) => elements
+  .filter(element => element.type === BUILDING_TYPES.TOWN_CENTER)
+  .flatMap(({ x, y, group }) => {
+    const direction = x < 0 ? 1 : -1
+    const side = y < 0 ? -1 : 1
+    return [
+      createBuilding(BUILDING_TYPES.WAREHOUSE, x + direction * 200, y + side * 165, group),
+      createResource('wood', x + direction * 330, y + side * 130),
+      createResource('stone', x + direction * 330, y + side * 200),
+      createResource('ore', x + direction * 400, y + side * 130),
+      createResource('gold', x + direction * 400, y + side * 200, scenario.goldDepositStock),
+    ]
+  })
 
 // Нации и дипломатия сценария: нации объявлены в нём либо выведены из групп на карте,
 // отношения по умолчанию — каждая пара «враги» (сценарий может переопределить пары);
@@ -209,6 +231,7 @@ export const createScenarioState = (id) => {
   if (scenario.custom) return createCustomState(scenario)
   const elements = createScenarioElements(scenario.objects)
   const groups = new Set(elements.filter(element => element.group).map(element => element.group))
+  const economy = createEconomyElements(elements, scenario)
   return {
     map: createMap(3200, 2400, GRID_SIZE),
     scenarioId: scenario.id,
@@ -218,7 +241,7 @@ export const createScenarioState = (id) => {
     ...createScenarioPolitics(scenario, groups),
     // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
     homeView: createHomeView(elements, GRID_SIZE),
-    elements,
+    elements: [...elements, ...economy],
     events: [],
     selectedIds: [],
     paused: false,

@@ -18,7 +18,8 @@ import { decodeTerrain } from './terrain.js'
 export const SLOT_COUNT = 5
 
 // 2 — в снимок добавлены нации, дипломатия, режим победы и золото наций
-const SAVE_VERSION = 2
+// 3 — месторождения со запасом и складами, груз и направление взгляда юнитов
+const SAVE_VERSION = 3
 const STORAGE_PREFIX = 'rts:save:'
 
 const slotKey = (slot) => STORAGE_PREFIX + slot
@@ -86,7 +87,13 @@ const serializeElement = (element) => ({
   group: element.group ?? null,
   health: element.health,
   attackCooldown: element.attackCooldown ?? 0,
-  amount: element.amount,
+  // Направление взгляда (объёмные юниты) и груз носильщиков
+  facing: element.facing ?? 1,
+  cargo: element.cargo,
+  cargoType: element.cargoType ?? null,
+  // Склад: накопленные ресурсы; месторождение: оставшийся запас
+  storedResources: element.storedResources,
+  stock: element.stock,
 })
 
 const restoreElement = (row) => {
@@ -96,13 +103,15 @@ const restoreElement = (row) => {
     ? createUnit(type, row.x, row.y, row.group)
     : row.kind === 'building'
       ? createBuilding(type, row.x, row.y, row.group)
-      : createResource(type, row.x, row.y)
+      : createResource(row.typeKey, row.x, row.y, row.stock)
   return {
     ...element,
     id: row.id,
     health: row.health,
     attackCooldown: row.attackCooldown,
-    amount: row.amount ?? element.amount,
+    ...(row.facing !== undefined && { facing: row.facing }),
+    ...(row.cargo !== undefined && { cargo: row.cargo, cargoType: row.cargoType ?? null }),
+    ...(row.storedResources && { storedResources: row.storedResources }),
   }
 }
 
