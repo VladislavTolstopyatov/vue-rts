@@ -4,6 +4,7 @@ import {
   BUILDING_TYPES,
   isUnit,
   isBuilding,
+  isResource,
   getDepth,
   createUnit,
   createBuilding,
@@ -44,6 +45,20 @@ const MUTATIONS = {
 }
 
 const FORMATION_SPACING = 24
+const isDepleted = element => isResource(element) ? element.stock <= 0 : element.health <= 0
+
+const goldInWarehouses = (elements) => {
+  const totals = new Map()
+  for (const element of elements) {
+    if (!element.type.storesResources) continue
+    totals.set(element.group, (totals.get(element.group) ?? 0) + element.storedResources.gold)
+  }
+  return totals
+}
+
+const addGold = (state, { nationId, amount }) => {
+  state.gold[nationId] = (state.gold[nationId] ?? 0) + amount
+}
 
 // Число юнитов нации
 const nationUnitCount = (state, group) => state.elements
@@ -112,7 +127,13 @@ export default {
       .filter(event => event.elementId === elementId)
       .sort((a, b) => a.order - b.order)
       .map(event => {
-        if (event.type !== EVENT_TYPES.ATTACK) return event
+        if (event.type === EVENT_TYPES.MOVE) return event
+        if (event.type === EVENT_TYPES.GATHER) {
+          const destination = state.elements.find(element => element.id === (event.warehouseId ?? event.targetId))
+          if (!destination) return null
+          const point = event.path?.at(-1) ?? destination
+          return { id: event.id, x: point.x, y: point.y, path: event.path }
+        }
         const target = state.elements.find(element => element.id === event.targetId)
         if (!target) return null
         return { id: event.id, x: target.x, y: target.y, path: event.path?.length ? [...event.path, target] : null, attack: true }
@@ -156,17 +177,22 @@ export default {
     [MUTATIONS.SET_RELATION]: (state, { a, b, relation }) => {
       state.relations[relationKey(a, b)] = relation
     },
-    [MUTATIONS.ADD_GOLD]: (state, { nationId, amount }) => {
-      state.gold[nationId] = (state.gold[nationId] ?? 0) + amount
-    },
+    [MUTATIONS.ADD_GOLD]: addGold,
     [MUTATIONS.TICK]: (state, delta) => {
       state.elements.forEach(element => {
         if (isUnit(element)) element.attackCooldown = Math.max(0, element.attackCooldown - delta)
       })
+      const hasGathering = state.events.some(event => event.type === EVENT_TYPES.GATHER)
+      const goldBefore = hasGathering ? goldInWarehouses(state.elements) : null
       state.events = nextFrame(state.elements, state.events, delta, state.map)
-      // Объекты с нулевым здоровьем убираются с карты и из выбора
-      if (state.elements.some(element => element.health <= 0)) {
-        state.elements = state.elements.filter(element => element.health > 0)
+      if (goldBefore) {
+        for (const [nationId, total] of goldInWarehouses(state.elements)) {
+          const amount = total - (goldBefore.get(nationId) ?? 0)
+          if (amount > 0) addGold(state, { nationId, amount })
+        }
+      }
+      if (state.elements.some(isDepleted)) {
+        state.elements = state.elements.filter(element => !isDepleted(element))
         state.selectedIds = state.selectedIds.filter(id => state.elements.some(element => element.id === id))
       }
       state.gameOver = detectGameOver(state) ?? state.gameOver
@@ -245,7 +271,7 @@ export default {
     },
 
     // Приказ выбранным юнитам по ПКМ. queue — дописать в цепочку (Shift), иначе заменить текущие события.
-    // targetId — ПКМ по объекту: юниты других групп атакуют его, юниты его группы идут в точку (x, y).
+    // targetId — цель добычи или атаки. Атака доступна только против враждебной нации.
     commandSelected: (store, { x, y, queue = false, targetId = null }) => {
       if (store.state.gameOver) return
       const { map } = store.state
@@ -253,6 +279,12 @@ export default {
       if (!selected.length) return
 
       const target = targetId !== null && store.state.elements.find(element => element.id === targetId)
+      if (target && isResource(target)) {
+        const orders = selected.filter(unit => unit.type.carryCapacity)
+          .map(unit => ({ type: EVENT_TYPES.GATHER, elementId: unit.id, targetId }))
+        store.commit(MUTATIONS.SET_EVENTS, issueOrders(store.state.events, orders, queue))
+        return
+      }
       // Атакуют только юниты, чья нация враждебна нации цели (по умолчанию враждебны все)
       const attackers = target
         ? selected.filter(unit => store.getters.getRelation(unit.group, target.group) === 'enemy')
