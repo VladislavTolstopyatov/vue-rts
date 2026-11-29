@@ -47,6 +47,19 @@ const MUTATIONS = {
 const FORMATION_SPACING = 24
 const isDepleted = element => isResource(element) ? element.stock <= 0 : element.health <= 0
 
+const goldInWarehouses = (elements) => {
+  const totals = new Map()
+  for (const element of elements) {
+    if (!element.type.storesResources) continue
+    totals.set(element.group, (totals.get(element.group) ?? 0) + element.storedResources.gold)
+  }
+  return totals
+}
+
+const addGold = (state, { nationId, amount }) => {
+  state.gold[nationId] = (state.gold[nationId] ?? 0) + amount
+}
+
 // Число юнитов нации
 const nationUnitCount = (state, group) => state.elements
   .filter(element => element.kind === 'unit' && element.group === group).length
@@ -164,14 +177,20 @@ export default {
     [MUTATIONS.SET_RELATION]: (state, { a, b, relation }) => {
       state.relations[relationKey(a, b)] = relation
     },
-    [MUTATIONS.ADD_GOLD]: (state, { nationId, amount }) => {
-      state.gold[nationId] = (state.gold[nationId] ?? 0) + amount
-    },
+    [MUTATIONS.ADD_GOLD]: addGold,
     [MUTATIONS.TICK]: (state, delta) => {
       state.elements.forEach(element => {
         if (isUnit(element)) element.attackCooldown = Math.max(0, element.attackCooldown - delta)
       })
+      const hasGathering = state.events.some(event => event.type === EVENT_TYPES.GATHER)
+      const goldBefore = hasGathering ? goldInWarehouses(state.elements) : null
       state.events = nextFrame(state.elements, state.events, delta, state.map)
+      if (goldBefore) {
+        for (const [nationId, total] of goldInWarehouses(state.elements)) {
+          const amount = total - (goldBefore.get(nationId) ?? 0)
+          if (amount > 0) addGold(state, { nationId, amount })
+        }
+      }
       if (state.elements.some(isDepleted)) {
         state.elements = state.elements.filter(element => !isDepleted(element))
         state.selectedIds = state.selectedIds.filter(id => state.elements.some(element => element.id === id))

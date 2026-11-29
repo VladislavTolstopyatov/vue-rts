@@ -1,12 +1,14 @@
 import { getContact, isResource, MOVE_RESULT, stepToward } from './objects.js'
-import { findPath, isPathClear } from './pathfinding.js'
+import { findPath, isPathClear, isPathClearAhead } from './pathfinding.js'
 
 const WORK_RANGE = 12
 const GATHER_INTERVAL = 1
+const ROUTE_RETRY_INTERVAL = 0.5
 
 const findRoute = (unit, target, buildings, map) => {
-  const offset = (target.type.size ?? 0) / 2 + unit.type.radius + WORK_RANGE / 2
-  const points = isResource(target) ? [target] : [
+  const radius = isResource(target) ? target.type.radius : target.type.size / 2
+  const offset = radius + unit.type.radius + WORK_RANGE / 2
+  const points = [
     { x: target.x - offset, y: target.y },
     { x: target.x + offset, y: target.y },
     { x: target.x, y: target.y - offset },
@@ -16,7 +18,8 @@ const findRoute = (unit, target, buildings, map) => {
   for (const point of points.sort((a, b) => distance(a) - distance(b))) {
     if (Math.abs(point.x) > map.width / 2 || Math.abs(point.y) > map.height / 2) continue
     const path = [...findPath(unit, point, buildings, map), { x: point.x, y: point.y }]
-    if (path.every((waypoint, index) => isPathClear(path[index - 1] ?? unit, waypoint, unit, buildings))) return path
+    if (isPathClearAhead(unit, path[0], unit, buildings)
+      && path.slice(1).every((waypoint, index) => isPathClear(path[index], waypoint, unit, buildings))) return path
   }
   return null
 }
@@ -24,18 +27,34 @@ const findRoute = (unit, target, buildings, map) => {
 const approach = (unit, target, event, time, buildings, map) => {
   if (getContact(unit, target).gap <= WORK_RANGE) {
     event.path = null
+    event.retryIn = 0
     return time
   }
 
-  if (event.destinationId !== target.id || !event.path?.length) {
+  if (event.destinationId !== target.id) {
     event.destinationId = target.id
-    event.path = findRoute(unit, target, buildings, map)
+    event.path = null
+    event.retryIn = 0
   }
-  if (!event.path) return null
+  if (event.retryIn > 0) {
+    event.retryIn = Math.max(0, event.retryIn - time)
+    if (event.retryIn > 0) return 0
+  }
+  if (!event.path?.length) {
+    event.path = findRoute(unit, target, buildings, map)
+    if (!event.path) {
+      event.retryIn = ROUTE_RETRY_INTERVAL
+      return 0
+    }
+  }
 
   while (event.path.length && time > 0) {
     const result = stepToward(unit, event.path[0], time, buildings)
-    if (result.status === MOVE_RESULT.BLOCKED) return null
+    if (result.status === MOVE_RESULT.BLOCKED) {
+      event.path = findRoute(unit, target, buildings, map)
+      if (!event.path) event.retryIn = ROUTE_RETRY_INTERVAL
+      return 0
+    }
     if (result.status === MOVE_RESULT.MOVING) return 0
     event.path.shift()
     time = result.remaining
@@ -61,7 +80,7 @@ export const gatherFrame = (unit, source, event, time, buildings, map) => {
       event.warehouseId = warehouse.id
 
       time = approach(unit, warehouse, event, time, buildings, map)
-      if (time === null || time === 0) return time
+      if (time === 0) return 0
       warehouse.storedResources[unit.cargoType] += unit.cargo
       unit.cargo = 0
       unit.cargoType = null
@@ -71,7 +90,7 @@ export const gatherFrame = (unit, source, event, time, buildings, map) => {
     }
 
     time = approach(unit, source, event, time, buildings, map)
-    if (time === null || time === 0) return time
+    if (time === 0) return 0
     const spent = Math.min(time, GATHER_INTERVAL - event.gatherTime)
     time -= spent
     event.gatherTime += spent

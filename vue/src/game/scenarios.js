@@ -132,9 +132,10 @@ const createCircleOfGroups = (count, radius) => Array.from({ length: count }, (_
 SCENARIOS.push({
   id: 'sixway',
   name: 'Шесть наций',
-  description: 'Шесть наций по кругу, у каждой база и отряд.',
+  description: 'Шесть наций по кругу. Для победы доставьте 500 золота на склады своей нации.',
   nations: Array.from({ length: 6 }, (_, index) => ({ id: index + 1, name: `Нация ${index + 1}` })),
   victory: { mode: 'economy', goal: 500 },
+  goldDepositStock: 100,
   objects: createCircleOfGroups(6, 900),
 })
 
@@ -156,7 +157,7 @@ export const createScenarioState = (id) => {
         createResource('wood', x + direction * 330, y + side * 130),
         createResource('stone', x + direction * 330, y + side * 200),
         createResource('ore', x + direction * 400, y + side * 130),
-        createResource('gold', x + direction * 400, y + side * 200),
+        createResource('gold', x + direction * 400, y + side * 200, scenario.goldDepositStock),
       ]
     })
   // Нации: объявленные в сценарии, либо выведенные из групп на карте

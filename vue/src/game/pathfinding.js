@@ -38,7 +38,7 @@ export const isPathClear = (from, to, unit, buildings) => {
 // Первый отрезок пути — от реальной позиции юнита, которая может быть вплотную к зданию
 // (внутри запаса клиренса). Поэтому проверяем точным радиусом и не проверяем точку старта:
 // юнит уже стоит в ней, двигаться надо от неё. margin добавляет запас к радиусу.
-const isPathClearAhead = (from, to, unit, buildings, margin = 0) => {
+export const isPathClearAhead = (from, to, unit, buildings, margin = 0) => {
   const radius = unit.type.radius + margin
   const dx = to.x - from.x
   const dy = to.y - from.y

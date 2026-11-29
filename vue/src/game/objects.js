@@ -81,14 +81,14 @@ export const createBuilding = (type, x, y, group = 1) => ({
   }),
 })
 
-export const createResource = (resourceType, x, y) => ({
+export const createResource = (resourceType, x, y, stock = RESOURCE_TYPES[resourceType].stock) => ({
   id: nextId++,
   kind: OBJECT_KINDS.RESOURCE,
   resourceType,
   type: RESOURCE_TYPES[resourceType],
   x,
   y,
-  stock: RESOURCE_TYPES[resourceType].stock,
+  stock,
 })
 
 export const isUnit = (object) => object.kind === OBJECT_KINDS.UNIT
