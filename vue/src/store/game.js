@@ -1,5 +1,5 @@
 import { getMarketTrade } from '@/game/market.js'
-import { initializeFog, updateFog, canSeeObject, isExplored, rememberedBuildings } from '@/game/fogOfWar.js'
+import { initializeFog, updateFog, canSeeObject, canRenderObject, isExplored, rememberedBuildings } from '@/game/fogOfWar.js'
 import { clampToMap, worldToScreen, screenToWorld } from '@/game/map.js'
 import {
   UNIT_TYPES,
@@ -165,8 +165,16 @@ export default {
     getEvents: (state) => state.events,
     getUnits: (state) => state.elements.filter(isUnit),
     getBuildings: (state) => state.elements.filter(isBuilding),
-    // Порядок отрисовки для изометрии: дальние объекты раньше, ближние поверх
-    getDrawOrder: (state) => [...state.elements.filter(object => canSeeObject(state, object)), ...rememberedBuildings(state)].sort((a, b) => getDepth(a) - getDepth(b)),
+    // Порядок отрисовки для изометрии: дальние объекты раньше, ближние поверх.
+    // Месторождения в разведанном тумане показываются «воспоминанием» без взаимодействия.
+    getDrawOrder: (state) => [
+      ...state.elements
+        .filter(object => canRenderObject(state, object))
+        .map(object => isResource(object) && !canSeeObject(state, object)
+          ? { ...object, remembered: true }
+          : object),
+      ...rememberedBuildings(state),
+    ].sort((a, b) => getDepth(a) - getDepth(b)),
     getSelected: (state) => state.elements.filter(element => state.selectedIds.includes(element.id)),
     isSelected: (state) => (id) => state.selectedIds.includes(id),
     // Точки цепочки юнита в порядке выполнения. Для атаки точка — текущая позиция цели,

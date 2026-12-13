@@ -1,6 +1,6 @@
 import { worldToCell, cellToWorld } from './terrain.js'
 import { worldToScreen } from './map.js'
-import { BUILDING_TYPES, getTypeKey, isBuilding, isUnit } from './objects.js'
+import { BUILDING_TYPES, getTypeKey, isBuilding, isUnit, isResource } from './objects.js'
 import { PLAYER_NATION_ID } from './nations.js'
 
 // Радиус видимости в клетках сетки задаётся типом объекта (sight в objects.js)
@@ -34,6 +34,11 @@ const forEachFootprintCell = (map, object, callback) => {
 export const isVisible = (map, fog, object) => forEachFootprintCell(map, object, index => fog.visible[index])
 
 export const canSeeObject = (state, object) => own(object) || isVisible(state.map, state.fog, object)
+
+// Месторождения остаются видны и на разведанной, но не видимой сейчас территории:
+// запас в них не меняется, пока к ним нельзя подойти. Юниты и здания так не «запоминаются».
+export const canRenderObject = (state, object) => canSeeObject(state, object)
+  || (isResource(object) && isExplored(state.map, state.fog, object))
 
 // Здание попадает в разведанную область, если открыта хотя бы одна клетка его основания.
 export const isExplored = (map, fog, object) => forEachFootprintCell(map, object, index => fog.explored[index])
