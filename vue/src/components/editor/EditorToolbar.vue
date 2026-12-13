@@ -81,7 +81,7 @@
             :title="type.name"
             @click="setTool({ kind: 'building', value: key })"
         >
-          <BuildingPreview :type="type" :grid-size="gridSize" />
+          <BuildingPreview :type="type" :type-key="key" :grid-size="gridSize" />
           <span class="editor-toolbar__building-name">{{ type.name }}</span>
           <span class="editor-toolbar__building-size">{{ type.size / gridSize }}×{{ type.size / gridSize }}</span>
         </button>

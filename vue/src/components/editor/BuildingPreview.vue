@@ -1,53 +1,185 @@
 <template>
   <svg
       class="building-preview"
-      :viewBox="preview.viewBox"
+      viewBox="0 0 160 120"
       role="img"
       :aria-label="type.name"
   >
-    <polygon :points="preview.base" fill="rgba(59, 42, 23, 0.3)" />
-    <polygon :points="preview.left" :fill="type.color" stroke="#3b2a17" stroke-width="1.5" style="filter: brightness(0.8)" />
-    <polygon :points="preview.right" :fill="type.color" stroke="#3b2a17" stroke-width="1.5" style="filter: brightness(0.65)" />
-    <polygon :points="preview.roof" :fill="type.color" stroke="#3b2a17" stroke-width="1.5" />
+    <!-- Тень и площадка под зданием -->
+    <ellipse :cx="model.cx" :cy="model.cy + 8" :rx="model.hx + 12" :ry="model.hy + 5" fill="rgba(0, 0, 0, 0.25)" />
+    <polygon :points="model.base" fill="#3b5333" stroke="#263a21" stroke-width="1" />
+
+    <!-- Стены и крыша -->
+    <polygon :points="model.left" :fill="type.color" stroke="#2c2114" stroke-width="1.2" style="filter: brightness(0.82)" />
+    <polygon :points="model.right" :fill="type.color" stroke="#2c2114" stroke-width="1.2" style="filter: brightness(0.66)" />
+
+    <template v-if="hasPyramidRoof">
+      <polygon :points="model.roofBackLeft" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(0.9)" />
+      <polygon :points="model.roofBackRight" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(0.75)" />
+      <polygon :points="model.roofFrontLeft" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(1.1)" />
+      <polygon :points="model.roofFrontRight" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(0.95)" />
+      <line :x1="model.apex.x" :y1="model.apex.y" :x2="model.apex.x" :y2="model.apex.y - 13" stroke="#3b2a17" stroke-width="1.5" />
+      <polygon :points="model.flag" fill="#ffe08a" stroke="#3b2a17" stroke-width="0.8" />
+    </template>
+    <template v-else>
+      <polygon :points="model.roof" :fill="type.color" stroke="#2c2114" stroke-width="1.2" style="filter: brightness(1.08)" />
+      <polygon
+          v-for="(merlon, index) in model.merlons"
+          :key="index"
+          :points="merlon"
+          :fill="type.color"
+          stroke="#2c2114"
+          stroke-width="0.8"
+          style="filter: brightness(1.15)"
+      />
+    </template>
+
+    <!-- Дверь и окно на стенах -->
+    <polygon :points="model.door" fill="#2c2114" stroke="#1d160d" stroke-width="0.6" />
+    <polygon :points="model.window" fill="#ffe08a" stroke="#2c2114" stroke-width="0.6" opacity="0.9" />
+
+    <!-- Детали конкретного здания -->
+    <g v-if="typeKey === 'HOUSE'">
+      <rect :x="model.cx + 14" :y="model.upN.y - 6" width="6" height="14" fill="#8c6a4a" stroke="#2c2114" stroke-width="0.8" />
+      <circle :cx="model.cx + 17" :cy="model.upN.y - 10" r="3" fill="#d9d9d9" opacity="0.5" />
+      <circle :cx="model.cx + 21" :cy="model.upN.y - 15" r="2.2" fill="#d9d9d9" opacity="0.35" />
+      <line :x1="model.cx + 42" :y1="model.cy + 6" :x2="model.cx + 42" :y2="model.cy - 8" stroke="#6b4b2a" stroke-width="3" />
+      <polygon :points="`${model.cx + 42},${model.cy - 32} ${model.cx + 56},${model.cy - 6} ${model.cx + 28},${model.cy - 6}`" fill="#477c3f" stroke="#263c24" stroke-width="1" />
+    </g>
+    <g v-else-if="typeKey === 'BARRACKS'">
+      <line :x1="model.upS.x + 18" :y1="model.upS.y" :x2="model.upS.x + 26" :y2="model.upS.y - 34" stroke="#6b4b2a" stroke-width="2.5" />
+      <polygon :points="`${model.upS.x + 26},${model.upS.y - 34} ${model.upS.x + 42},${model.upS.y - 30} ${model.upS.x + 26},${model.upS.y - 24}`" fill="#d6453a" stroke="#2c2114" stroke-width="0.8" />
+      <polygon :points="`${model.upS.x + 9},${model.upS.y - 9} ${model.upS.x + 17},${model.upS.y - 12} ${model.upS.x + 17},${model.upS.y - 22} ${model.upS.x + 9},${model.upS.y - 19}`" fill="#9fb3c8" stroke="#2c2114" stroke-width="0.8" />
+    </g>
+    <g v-else-if="typeKey === 'TOWER'">
+      <polygon :points="model.arrowSlit" fill="#2c2114" />
+      <line :x1="model.apex.x" :y1="model.apex.y" :x2="model.apex.x" :y2="model.apex.y - 14" stroke="#3b2a17" stroke-width="1.5" />
+      <polygon :points="model.flag" fill="#ffe08a" stroke="#3b2a17" stroke-width="0.8" />
+    </g>
+    <g v-else-if="typeKey === 'MARKET'">
+      <polygon :points="model.awningLeft" fill="#f4e3c1" stroke="#2c2114" stroke-width="0.8" />
+      <polygon :points="model.awningRight" fill="#d6453a" stroke="#2c2114" stroke-width="0.8" />
+      <line :x1="model.apex.x" :y1="model.apex.y" :x2="model.apex.x" :y2="model.apex.y - 10" stroke="#6b4b2a" stroke-width="2" />
+      <circle :cx="model.apex.x" :cy="model.apex.y - 12" r="3" fill="#ffe08a" stroke="#6b4b2a" stroke-width="0.8" />
+      <polygon :points="model.crate" fill="#c9a678" stroke="#4a3520" stroke-width="1" />
+      <ellipse :cx="model.cx + 48" :cy="model.cy + 8" rx="7" ry="4" fill="#8c6a4a" stroke="#4a3520" stroke-width="1" />
+      <rect :x="model.cx + 41" :y="model.cy + 2" width="14" height="6" rx="2" fill="#a87c52" stroke="#4a3520" stroke-width="1" />
+    </g>
+    <g v-else-if="typeKey === 'WAREHOUSE'">
+      <polygon :points="model.crate" fill="#c9a678" stroke="#4a3520" stroke-width="1" />
+      <line :x1="model.cratePoints[0].x" :y1="model.cratePoints[0].y" :x2="model.cratePoints[2].x" :y2="model.cratePoints[2].y" stroke="#4a3520" stroke-width="0.8" />
+      <line :x1="model.cratePoints[1].x" :y1="model.cratePoints[1].y" :x2="model.cratePoints[3].x" :y2="model.cratePoints[3].y" stroke="#4a3520" stroke-width="0.8" />
+    </g>
+    <g v-else-if="typeKey === 'TOWN_CENTER'">
+      <polygon :points="model.towerLeft" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(0.75)" />
+      <polygon :points="model.towerRight" :fill="type.color" stroke="#2c2114" stroke-width="1" style="filter: brightness(0.6)" />
+      <polygon :points="model.towerLeftRoof" fill="#8e5ad6" stroke="#2c2114" stroke-width="0.8" />
+      <polygon :points="model.towerRightRoof" fill="#8e5ad6" stroke="#2c2114" stroke-width="0.8" />
+    </g>
   </svg>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { worldToScreen } from '@/game/map.js'
 
-// Мини-модель здания для панели редактора: те же изометрические грани, что и в игре,
-// но без флага, здоровья и обработчиков выбора.
+// Мини-модель здания для панели редактора: изометрическая сцена из простых фигур
+// в духе объектов ресурсов (лес/каменоломня), без флага группы и полосы здоровья.
 const props = defineProps({
   type: { type: Object, required: true },
+  typeKey: { type: String, required: true },
   gridSize: { type: Number, required: true },
 })
 
-const PADDING = 6
+const hasPyramidRoof = computed(() => ['TOWN_CENTER', 'HOUSE', 'WAREHOUSE'].includes(props.typeKey))
 
-const preview = computed(() => {
-  const { size, height } = props.type
-  const half = size / 2
-  const corner = (dx, dy) => worldToScreen(dx, dy, props.gridSize)
-  const north = corner(-half, -half)
-  const east = corner(half, -half)
-  const south = corner(half, half)
-  const west = corner(-half, half)
-  const up = point => ({ x: point.x, y: point.y - height })
+const model = computed(() => {
+  const key = props.typeKey
+  const cx = 80
+  const cy = 96
+  // Размер площадки зависит от типа здания, башня уже и выше остальных
+  const hx = key === 'TOWER' ? 24 : Math.round(16 + props.type.size * 0.13)
+  const wall = key === 'TOWER' ? 40 : Math.round(6 + props.type.height * 0.22)
+  const hy = hx / 2
+
+  const north = { x: cx, y: cy - hy }
+  const east = { x: cx + hx, y: cy }
+  const south = { x: cx, y: cy + hy }
+  const west = { x: cx - hx, y: cy }
+  const up = (point, height = wall) => ({ x: point.x, y: point.y - height })
   const points = list => list.map(point => `${point.x},${point.y}`).join(' ')
+  const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+  const quad = (a, b, height) => points([a, b, up(b, height), up(a, height)])
 
-  const all = [north, east, south, west].flatMap(point => [point, up(point)])
-  const minX = Math.min(...all.map(point => point.x)) - PADDING
-  const maxX = Math.max(...all.map(point => point.x)) + PADDING
-  const minY = Math.min(...all.map(point => point.y)) - PADDING
-  const maxY = Math.max(...all.map(point => point.y)) + PADDING
+  const upN = up(north)
+  const upE = up(east)
+  const upS = up(south)
+  const upW = up(west)
+  const lift = key === 'TOWN_CENTER' ? 10 : key === 'HOUSE' ? 8 : 7
+  const apex = hasPyramidRoof.value
+    ? { x: cx, y: upN.y - lift }
+    : { x: cx, y: cy - wall - 10 }
+
+  const merlons = []
+  if (key === 'BARRACKS' || key === 'TOWER') {
+    for (const [from, to] of [[upW, upS], [upS, upE]]) {
+      for (const t of [0.18, 0.5, 0.82]) {
+        const a = along(from, to, t)
+        const b = along(from, to, t + 0.12)
+        merlons.push(points([a, b, up(b, 5), up(a, 5)]))
+      }
+    }
+  }
+
+  const door = quad(along(south, east, 0.14), along(south, east, 0.46), wall * 0.62)
+  const window = quad(along(west, south, 0.28), along(west, south, 0.56), wall * 0.34)
+  const arrowSlit = points([
+    along(south, east, 0.3),
+    along(south, east, 0.4),
+    up(along(south, east, 0.4), wall * 0.34),
+    up(along(south, east, 0.3), wall * 0.34),
+  ])
+
+  const towerLeft = points([along(west, south, 0.02), along(west, south, 0.2), up(along(west, south, 0.2), wall + 10), up(along(west, south, 0.02), wall + 10)])
+  const towerRight = points([along(south, east, 0.8), along(south, east, 0.98), up(along(south, east, 0.98), wall + 10), up(along(south, east, 0.8), wall + 10)])
+
+  const cratePoints = [
+    { x: cx - hx - 18, y: cy + 4 },
+    { x: cx - hx - 4, y: cy + 10 },
+    { x: cx - hx - 4, y: cy - 2 },
+    { x: cx - hx - 18, y: cy - 8 },
+  ]
 
   return {
+    cx,
+    cy,
+    hx,
+    hy,
     base: points([north, east, south, west]),
-    left: points([west, south, up(south), up(west)]),
-    right: points([south, east, up(east), up(south)]),
-    roof: points([up(north), up(east), up(south), up(west)]),
-    viewBox: `${minX} ${minY} ${maxX - minX} ${maxY - minY}`,
+    left: points([west, south, upS, upW]),
+    right: points([south, east, upE, upS]),
+    roof: points([upN, upE, upS, upW]),
+    upN,
+    upE,
+    upS,
+    upW,
+    apex,
+    flag: points([{ x: apex.x, y: apex.y - 13 }, { x: apex.x + 16, y: apex.y - 9 }, { x: apex.x, y: apex.y - 5 }]),
+    roofFrontLeft: points([upW, upS, apex]),
+    roofFrontRight: points([upS, upE, apex]),
+    roofBackRight: points([upE, upN, apex]),
+    roofBackLeft: points([upN, upW, apex]),
+    merlons,
+    door,
+    window,
+    arrowSlit,
+    awningLeft: points([upW, upS, apex]),
+    awningRight: points([upS, upE, apex]),
+    towerLeft,
+    towerRight,
+    towerLeftRoof: points([up(along(west, south, 0.02), wall + 10), up(along(west, south, 0.2), wall + 10), { x: along(west, south, 0.11).x, y: along(west, south, 0.11).y - wall - 22 }]),
+    towerRightRoof: points([up(along(south, east, 0.8), wall + 10), up(along(south, east, 0.98), wall + 10), { x: along(south, east, 0.89).x, y: along(south, east, 0.89).y - wall - 22 }]),
+    crate: points(cratePoints),
+    cratePoints,
   }
 })
 </script>
@@ -55,8 +187,8 @@ const preview = computed(() => {
 <style scoped>
 .building-preview {
   display: block;
-  width: 72px;
-  height: 52px;
+  width: 88px;
+  height: 66px;
   overflow: visible;
 }
 </style>
