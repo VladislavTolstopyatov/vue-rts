@@ -4,6 +4,7 @@
         v-model:name="name"
         v-model:size="sizeInput"
         v-model:tool="tool"
+        v-model:resource-stock="resourceStock"
         :grid-size="GRID_SIZE"
         :groups="groups"
         :resources="resources"
@@ -74,6 +75,8 @@ const message = ref(null)
 let messageTimer = 0
 
 const tool = ref({ kind: 'terrain', value: TERRAIN_TYPES.WATER, brush: 1, group: 1 })
+// Запас нового месторождения: пусто — запас типа по умолчанию
+const resourceStock = ref(null)
 
 const map = computed(() => ({
   width: size.value * GRID_SIZE,
@@ -87,6 +90,15 @@ const groups = computed(() => {
   const set = new Set(objects.value.filter(element => element.group).map(element => element.group))
   set.add(1)
   return [...set].sort((a, b) => a - b)
+})
+
+// Группы, у которых заданы стартовые ресурсы, но нет склада: такие ресурсы не попадут в игру
+const groupsWithoutWarehouse = computed(() => {
+  const warehouses = new Set(objects.value
+    .filter(element => element.group && element.type?.storesResources)
+    .map(element => element.group))
+  return groups.value.filter(group =>
+    !warehouses.has(group) && Object.values(resources.value[group] ?? {}).some(amount => amount > 0))
 })
 
 const flash = (text) => {
@@ -144,7 +156,7 @@ const placeObject = ({ x, y }) => {
     ? createUnit(type, x, y, current.group)
     : current.kind === 'building'
       ? createBuilding(type, x, y, current.group)
-      : createResource(current.value, x, y)
+      : createResource(current.value, x, y, resourceStock.value ?? undefined)
   objects.value.push(element)
 }
 
@@ -169,7 +181,8 @@ const eraseObject = ({ x, y }) => {
 }
 
 const onResourceChange = ({ group, key, value }) => {
-  const current = resources.value[group] ?? { gold: 0, wood: 0, food: 0 }
+  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(resource => [resource, 0]))
+  const current = resources.value[group] ?? empty
   resources.value = { ...resources.value, [group]: { ...current, [key]: value } }
 }
 
@@ -254,7 +267,9 @@ const saveScenario = () => {
     return null
   }
   editId.value = id
-  flash('Сценарий сохранён')
+  flash(groupsWithoutWarehouse.value.length
+    ? `Сценарий сохранён. У групп ${groupsWithoutWarehouse.value.join(', ')} нет склада — стартовые ресурсы не попадут в игру`
+    : 'Сценарий сохранён')
   return id
 }
 

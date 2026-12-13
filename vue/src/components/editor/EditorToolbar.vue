@@ -71,15 +71,19 @@
       </div>
 
       <h4>Здания</h4>
-      <div class="editor-toolbar__grid">
+      <div class="editor-toolbar__grid editor-toolbar__buildings">
         <button
             v-for="(type, key) in BUILDING_TYPES"
             :key="key"
             type="button"
+            class="editor-toolbar__building"
             :class="{ 'editor-toolbar__active': isActive('building', key) }"
+            :title="type.name"
             @click="setTool({ kind: 'building', value: key })"
         >
-          {{ type.name }} ({{ type.size / gridSize }}×{{ type.size / gridSize }})
+          <BuildingPreview :type="type" :type-key="key" :grid-size="gridSize" />
+          <span class="editor-toolbar__building-name">{{ type.name }}</span>
+          <span class="editor-toolbar__building-size">{{ type.size / gridSize }}×{{ type.size / gridSize }}</span>
         </button>
       </div>
 
@@ -94,6 +98,18 @@
         >
           {{ type.name }}
         </button>
+      </div>
+      <div v-if="tool.kind === 'resource'" class="editor-toolbar__row">
+        <label for="editor-stock">Запас месторождения:</label>
+        <input
+            id="editor-stock"
+            type="number"
+            min="1"
+            :value="resourceStock ?? ''"
+            :placeholder="defaultStock"
+            @input="onStockChange"
+        >
+        <span class="editor-toolbar__note">пусто — {{ defaultStock }}</span>
       </div>
 
       <div class="editor-toolbar__row editor-toolbar__group">
@@ -208,6 +224,7 @@ import { computed } from 'vue'
 import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, RESOURCE_LABELS, getGroupColor } from '@/game/objects.js'
 import { relationKey } from '@/game/nations.js'
 import { TERRAIN_TYPES } from '@/game/terrain.js'
+import BuildingPreview from '@/components/editor/BuildingPreview.vue'
 
 const MIN_SECTIONS = 10
 const MAX_SECTIONS = 150
@@ -227,6 +244,7 @@ const props = defineProps({
   size: { type: Number, required: true },
   gridSize: { type: Number, required: true },
   tool: { type: Object, required: true },
+  resourceStock: { type: Number, default: null },
   groups: { type: Array, required: true },
   resources: { type: Object, required: true },
   nationNames: { type: Object, required: true },
@@ -237,6 +255,7 @@ const emit = defineEmits([
   'update:name',
   'update:size',
   'update:tool',
+  'update:resourceStock',
   'resource-change',
   'nation-name',
   'victory-mode',
@@ -249,6 +268,14 @@ const emit = defineEmits([
 ])
 
 const isActive = (kind, value) => props.tool.kind === kind && props.tool.value === value
+
+// Запас выбранного месторождения по умолчанию: подсказка в пустом поле ввода
+const defaultStock = computed(() => RESOURCE_TYPES[props.tool.value]?.stock ?? 0)
+
+const onStockChange = (event) => {
+  const value = Math.floor(Number(event.target.value))
+  emit('update:resourceStock', value > 0 ? value : null)
+}
 
 // Пары наций с объектами на карте: для таблицы дипломатии
 const pairs = computed(() => {
@@ -336,6 +363,33 @@ const onGroupChange = (event) => {
   gap: 6px;
 }
 
+// Здания — карточки с мини-моделью, названием и размером в секциях
+.editor-toolbar__buildings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.editor-toolbar__building {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 4px;
+}
+
+.editor-toolbar__building-name {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.editor-toolbar__building-size {
+  font-size: 10px;
+  color: #b9cba5;
+}
+
 .editor-toolbar__brush,
 .editor-toolbar__group {
   margin-top: 4px;
@@ -366,6 +420,7 @@ const onGroupChange = (event) => {
 
 .editor-toolbar__resource-grid {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -376,7 +431,7 @@ const onGroupChange = (event) => {
   color: #b9cba5;
 
   input {
-    width: 80px;
+    width: 64px;
   }
 }
 
