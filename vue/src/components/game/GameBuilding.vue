@@ -63,6 +63,7 @@
 import { computed } from 'vue'
 import { worldToScreen } from '@/game/map.js'
 import { getGroupColor, getTypeKey } from '@/game/objects.js'
+import { toPoints, along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
 import HealthBar from '@/components/game/HealthBar.vue'
 
 const props = defineProps({
@@ -83,21 +84,11 @@ const faces = computed(() => {
   const { x, y, type } = props.building
   const half = type.size / 2
   const corner = (dx, dy) => worldToScreen(x + dx, y + dy, props.gridSize)
-  const north = corner(-half, -half)
-  const east = corner(half, -half)
   const south = corner(half, half)
+  const east = corner(half, -half)
   const west = corner(-half, half)
   const up = (point) => ({ x: point.x, y: point.y - type.height })
-  const toPoints = (points) => points.map(point => `${point.x},${point.y}`).join(' ')
-
-  const top = up(worldToScreen(x, y, props.gridSize))
-
-  return {
-    top,
-    left: toPoints([west, south, up(south), up(west)]),
-    right: toPoints([south, east, up(east), up(south)]),
-    roof: toPoints([up(north), up(east), up(south), up(west)]),
-  }
+  return { top: up(worldToScreen(x, y, props.gridSize)), ...wallFaces(west, south, east, up) }
 })
 
 // Форма крыши и деталей по типу здания: шатёр у жилых и главных зданий,
@@ -120,13 +111,6 @@ const model = computed(() => {
   const south = corner(half, half)
   const west = corner(-half, half)
   const up = (point, height = type.height) => ({ x: point.x, y: point.y - height })
-  const points = list => list.map(point => `${point.x},${point.y}`).join(' ')
-  const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-  const quad = (a, b, base, height) => {
-    const first = up(a, base)
-    const second = up(b, base)
-    return points([first, second, up(second, height), up(first, height)])
-  }
 
   const upN = up(north)
   const upE = up(east)
@@ -140,31 +124,22 @@ const model = computed(() => {
   const merlons = []
   if (config.kind === 'battlements') {
     const merlonHeight = Math.max(6, type.height * 0.18)
-    for (const [from, to] of [[upW, upS], [upS, upE]]) {
-      for (const t of [0.18, 0.5, 0.82]) {
-        const a = along(from, to, t)
-        const b = along(from, to, t + 0.12)
-        merlons.push(points([a, b, up(b, merlonHeight), up(a, merlonHeight)]))
-      }
-    }
+    merlons.push(...merlonQuads(upW, upS, merlonHeight, up), ...merlonQuads(upS, upE, merlonHeight, up))
   }
 
   return {
     roofKind: config.kind,
-    roof: points([upN, upE, upS, upW]),
-    roofFrontLeft: points([upW, upS, apex]),
-    roofFrontRight: points([upS, upE, apex]),
-    roofBackRight: points([upE, upN, apex]),
-    roofBackLeft: points([upN, upW, apex]),
-    awningLeft: points([upW, upS, apex]),
-    awningRight: points([upS, upE, apex]),
+    roof: toPoints([upN, upE, upS, upW]),
+    ...pyramidFaces(upN, upE, upS, upW, apex),
+    awningLeft: toPoints([upW, upS, apex]),
+    awningRight: toPoints([upS, upE, apex]),
     merlons,
-    door: quad(along(south, east, 0.18), along(south, east, 0.5), 0, type.height * 0.55),
-    window: quad(along(west, south, 0.28), along(west, south, 0.52), type.height * 0.35, type.height * 0.28),
-    arrowSlit: typeKey.value === 'TOWER' ? quad(along(south, east, 0.3), along(south, east, 0.4), type.height * 0.5, type.height * 0.22) : null,
+    door: quadPoints(along(south, east, 0.18), along(south, east, 0.5), 0, type.height * 0.55, up),
+    window: quadPoints(along(west, south, 0.28), along(west, south, 0.52), type.height * 0.35, type.height * 0.28, up),
+    arrowSlit: typeKey.value === 'TOWER' ? quadPoints(along(south, east, 0.3), along(south, east, 0.4), type.height * 0.5, type.height * 0.22, up) : null,
     healthY: -(lift + 30),
     flagPole: { x: flagBase.x, y1: flagBase.y, y2: flagBase.y - 24 },
-    flag: points([
+    flag: toPoints([
       { x: flagBase.x, y: flagBase.y - 24 },
       { x: flagBase.x + 18, y: flagBase.y - 20 },
       { x: flagBase.x, y: flagBase.y - 15 },

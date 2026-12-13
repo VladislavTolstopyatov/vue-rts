@@ -98,6 +98,11 @@ const serializeElement = (element) => ({
   stock: element.stock,
 })
 
+// Ресурсы склада из снимка: недостающие виды дозаполняются нулями, чтобы старые
+// сохранения не теряли новые виды ресурсов (и не получали NaN при пополнении склада)
+const emptyResources = () => Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0]))
+const normalizeAmounts = (amounts = {}) => ({ ...emptyResources(), ...amounts })
+
 const restoreElement = (row) => {
   const type = TYPE_TABLES[row.kind]?.[row.typeKey]
   if (!type) return null
@@ -113,17 +118,13 @@ const restoreElement = (row) => {
     attackCooldown: row.attackCooldown,
     ...(row.facing !== undefined && { facing: row.facing }),
     ...(row.cargo !== undefined && { cargo: row.cargo, cargoType: row.cargoType ?? null }),
-    ...(row.storedResources && { storedResources: row.storedResources }),
+    ...(row.storedResources && { storedResources: normalizeAmounts(row.storedResources) }),
   }
 }
 
-// Ресурсы групп из снимка: недостающие ключи складов дозаполняются нулями,
-// чтобы старые сохранения не теряли новые виды ресурсов
+// Ресурсы групп из снимка: недостающие ключи дозаполняются нулями
 const normalizeResources = (resources = {}) => Object.fromEntries(
-  Object.entries(resources).map(([group, amounts]) => [group, {
-    ...Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0])),
-    ...amounts,
-  }]),
+  Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]),
 )
 
 export const serializeGame = (state) => ({

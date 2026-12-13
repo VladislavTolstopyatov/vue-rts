@@ -206,7 +206,7 @@ export default {
     // Статистика текущего игрового сеанса
     getStatistics: (state) => state.statistics,
     getScenarioId: (state) => state.scenarioId,
-    // Начальные (и текущие) ресурсы групп: { [group]: { gold, wood, food } }
+    // Начальные (и текущие) ресурсы групп: { [group]: { wood, stone, ore, gold } }
     getResources: (state) => state.resources,
     // Доступные ресурсы на складах конкретной нации
     getNationResources: (state) => (nationId) =>
