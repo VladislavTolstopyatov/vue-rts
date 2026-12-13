@@ -71,15 +71,19 @@
       </div>
 
       <h4>Здания</h4>
-      <div class="editor-toolbar__grid">
+      <div class="editor-toolbar__grid editor-toolbar__buildings">
         <button
             v-for="(type, key) in BUILDING_TYPES"
             :key="key"
             type="button"
+            class="editor-toolbar__building"
             :class="{ 'editor-toolbar__active': isActive('building', key) }"
+            :title="type.name"
             @click="setTool({ kind: 'building', value: key })"
         >
-          {{ type.name }} ({{ type.size / gridSize }}×{{ type.size / gridSize }})
+          <BuildingPreview :type="type" :grid-size="gridSize" />
+          <span class="editor-toolbar__building-name">{{ type.name }}</span>
+          <span class="editor-toolbar__building-size">{{ type.size / gridSize }}×{{ type.size / gridSize }}</span>
         </button>
       </div>
 
@@ -220,6 +224,7 @@ import { computed } from 'vue'
 import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, RESOURCE_LABELS, getGroupColor } from '@/game/objects.js'
 import { relationKey } from '@/game/nations.js'
 import { TERRAIN_TYPES } from '@/game/terrain.js'
+import BuildingPreview from '@/components/editor/BuildingPreview.vue'
 
 const MIN_SECTIONS = 10
 const MAX_SECTIONS = 150
@@ -356,6 +361,33 @@ const onGroupChange = (event) => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+// Здания — карточки с мини-моделью, названием и размером в секциях
+.editor-toolbar__buildings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.editor-toolbar__building {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 4px;
+}
+
+.editor-toolbar__building-name {
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.editor-toolbar__building-size {
+  font-size: 10px;
+  color: #b9cba5;
 }
 
 .editor-toolbar__brush,
