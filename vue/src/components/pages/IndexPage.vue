@@ -38,7 +38,7 @@
           <RouterLink :to="{ name: $routes.GAME, query: { load: item.slot } }">
             Слот {{ item.slot + 1 }}: {{ item.name }}
           </RouterLink>
-          <span>{{ item.mapLabel }} · групп: {{ item.groups }} · {{ formatDate(item.savedAt) }}</span>
+          <span>{{ item.mapLabel }} · групп: {{ item.groups }} · {{ formatSaveDate(item.savedAt) }}</span>
         </li>
       </ul>
       <p v-else class="hint">Сохранений пока нет — в игре кнопка «Сохранить».</p>
@@ -50,15 +50,13 @@
 import { ref } from 'vue'
 import { SCENARIOS } from '@/game/scenarios.js'
 import { listCustomScenarios, deleteCustomScenario } from '@/game/customScenarios.js'
-import { listSaves } from '@/game/saves.js'
+import { listSaves, formatSaveDate } from '@/game/saves.js'
 
 const scenarios = SCENARIOS
 
 // Списки обновляются при возврате на страницу (сохранения и сценарии живут в localStorage)
 const customScenarios = ref(listCustomScenarios())
 const saves = ref(listSaves())
-
-const formatDate = (iso) => new Date(iso).toLocaleString()
 
 const removeScenario = (scenario) => {
   if (!confirm(`Удалить сценарий «${scenario.name}»?`)) return

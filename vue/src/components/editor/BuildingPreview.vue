@@ -81,7 +81,8 @@
 
 <script setup>
 import { computed } from 'vue'
-import { toPoints, along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
+import { toPoints } from '@/game/map.js'
+import { along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
 
 // Мини-модель здания для панели редактора: изометрическая сцена из простых фигур
 // в духе объектов ресурсов (лес/каменоломня), без флага группы и полосы здоровья.

@@ -79,7 +79,7 @@
       </div>
     </div>
     <SaveMenu v-if="saveMenuOpen" @close="closeSaveMenu" />
-    <SelectionPanel :objects="selected" :nations="nations" @spawn="payload => store.dispatch('game/spawn', payload)"
+    <SelectionPanel :objects="selected" :nations="nations" :grid-size="map.gridSize" @spawn="payload => store.dispatch('game/spawn', payload)"
       @start-build="startBuildingMode" />
   </div>
 </template>
@@ -108,22 +108,10 @@ const statistics = computed(() => store.getters['game/getStatistics'])
 const nations = computed(() => store.getters['game/getNations'])
 const scenarioId = computed(() => store.getters['game/getScenarioId'])
 const statisticsRows = [
-  {
-    label: 'Добыто древесины',
-    resource: 'wood',
-  },
-  {
-    label: 'Добыто камня',
-    resource: 'stone',
-  },
-  {
-    label: 'Добыто руды',
-    resource: 'ore',
-  },
-  {
-    label: 'Добыто золота',
-    resource: 'gold',
-  },
+  ...Object.entries(RESOURCE_TYPES).map(([resource, type]) => ({
+    label: `Добыто: ${type.material.toLowerCase()}`,
+    resource,
+  })),
   {
     label: 'Уничтожено персонажей',
     key: 'destroyedUnits',

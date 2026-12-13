@@ -21,20 +21,25 @@ const blocksPath = (x, y, unit, obstacles, clearance, map) => {
   return !unit.canSwim && isWater(map, x, y, clearance)
 }
 
-// Свободен ли прямой отрезок: идём по нему шагами и проверяем препятствия с радиусом юнита
-// (экспортируется для прямого подхода при атаке)
-export const isPathClear = (from, to, unit, obstacles, map) => {
-  const clearance = unit.type.radius + CLEAR_MARGIN
+// Сэмплы вдоль отрезка from→to: callback(x, y) в каждой точке; false останавливает обход
+const samplesAlong = (from, to, startIndex, callback) => {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const length = Math.hypot(dx, dy)
   const samples = Math.max(1, Math.ceil(length / CLEAR_STEP))
-  for (let index = 0; index <= samples; index++) {
+  for (let index = startIndex; index <= samples; index++) {
     const x = from.x + (dx * index) / samples
     const y = from.y + (dy * index) / samples
-    if (blocksPath(x, y, unit, obstacles, clearance, map)) return false
+    if (!callback(x, y)) return false
   }
   return true
+}
+
+// Свободен ли прямой отрезок: идём по нему шагами и проверяем препятствия с радиусом юнита
+// (экспортируется для прямого подхода при атаке)
+export const isPathClear = (from, to, unit, obstacles, map) => {
+  const clearance = unit.type.radius + CLEAR_MARGIN
+  return samplesAlong(from, to, 0, (x, y) => !blocksPath(x, y, unit, obstacles, clearance, map))
 }
 
 // Первый отрезок пути — от реальной позиции юнита, которая может быть вплотную к препятствию
@@ -43,16 +48,7 @@ export const isPathClear = (from, to, unit, obstacles, map) => {
 // Экспортируется для прямого подхода добытчиков к месторождениям и складам.
 export const isPathClearAhead = (from, to, unit, obstacles, map, margin = 0) => {
   const radius = unit.type.radius + margin
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const length = Math.hypot(dx, dy)
-  const samples = Math.max(1, Math.ceil(length / CLEAR_STEP))
-  for (let index = 1; index <= samples; index++) {
-    const x = from.x + (dx * index) / samples
-    const y = from.y + (dy * index) / samples
-    if (blocksPath(x, y, unit, obstacles, radius, map)) return false
-  }
-  return true
+  return samplesAlong(from, to, 1, (x, y) => !blocksPath(x, y, unit, obstacles, radius, map))
 }
 
 // Срезание углов на ходу: пока прямой путь до следующей точки маршрута (или до конечной цели)

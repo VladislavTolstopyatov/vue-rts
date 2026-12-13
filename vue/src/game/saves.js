@@ -3,12 +3,11 @@
 // обхода — игра продолжается ровно с того момента, где остановилась), выбор, паузу,
 // конец игры и ресурсы групп.
 import {
-  UNIT_TYPES,
-  BUILDING_TYPES,
-  RESOURCE_TYPES,
+  TYPE_TABLES,
   createUnit,
   createBuilding,
   createResource,
+  createResourceAmounts,
   getTypeKey,
   setNextElementId,
 } from './objects.js'
@@ -59,6 +58,9 @@ export const listSaves = () => Array.from({ length: SLOT_COUNT }, (_, slot) => {
 
 export const loadGameSnapshot = (slot) => readSlot(slot)
 
+// Дата сохранения для списков слотов (главная страница и меню сохранений)
+export const formatSaveDate = (iso) => new Date(iso).toLocaleString()
+
 // Запись текущего состояния игры в слот
 export const saveGame = (slot, state) => {
   if (!Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT) return false
@@ -72,12 +74,6 @@ export const deleteSave = (slot) => {
   } catch {
     return false
   }
-}
-
-const TYPE_TABLES = {
-  unit: UNIT_TYPES,
-  building: BUILDING_TYPES,
-  resource: RESOURCE_TYPES,
 }
 
 const serializeElement = (element) => ({
@@ -100,8 +96,7 @@ const serializeElement = (element) => ({
 
 // Ресурсы склада из снимка: недостающие виды дозаполняются нулями, чтобы старые
 // сохранения не теряли новые виды ресурсов (и не получали NaN при пополнении склада)
-const emptyResources = () => Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0]))
-const normalizeAmounts = (amounts = {}) => ({ ...emptyResources(), ...amounts })
+const normalizeAmounts = (amounts = {}) => ({ ...createResourceAmounts(), ...amounts })
 
 const restoreElement = (row) => {
   const type = TYPE_TABLES[row.kind]?.[row.typeKey]

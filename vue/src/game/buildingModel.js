@@ -1,8 +1,6 @@
 // Общие примитивы изометрической модели зданий: одинаковые стены, крыши, зубцы и
 // детали рисуются и на игровой карте (GameBuilding), и в панели редактора (BuildingPreview).
-
-// Список точек → строка SVG points
-export const toPoints = (list) => list.map(point => `${point.x},${point.y}`).join(' ')
+import { toPoints } from './map.js'
 
 // Точка на отрезке a→b с долей t
 export const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })

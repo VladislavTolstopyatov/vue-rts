@@ -16,8 +16,8 @@
         <input
             id="editor-size"
             type="number"
-            :min="MIN_SECTIONS"
-            :max="MAX_SECTIONS"
+            :min="minSections"
+            :max="maxSections"
             :value="size"
             @input="emit('update:size', Number($event.target.value))"
         >
@@ -139,8 +139,8 @@
       <div v-for="group in groups" :key="group" class="editor-toolbar__resources">
         <span class="editor-toolbar__dot" :style="{ background: getGroupColor(group) }">Группа {{ group }}</span>
         <div class="editor-toolbar__resource-grid">
-          <label v-for="(label, key) in RESOURCE_LABELS" :key="key" class="editor-toolbar__resource">
-            {{ label }}
+          <label v-for="(type, key) in RESOURCE_TYPES" :key="key" class="editor-toolbar__resource">
+            {{ type.material }}
             <input
                 type="number"
                 min="0"
@@ -221,13 +221,11 @@
 
 <script setup>
 import { computed } from 'vue'
-import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, RESOURCE_LABELS, getGroupColor } from '@/game/objects.js'
-import { relationKey } from '@/game/nations.js'
+import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, getGroupColor } from '@/game/objects.js'
+import { relationPairs, DEFAULT_RELATION } from '@/game/nations.js'
 import { TERRAIN_TYPES } from '@/game/terrain.js'
 import BuildingPreview from '@/components/editor/BuildingPreview.vue'
 
-const MIN_SECTIONS = 10
-const MAX_SECTIONS = 150
 const BRUSHES = [1, 2, 3]
 const TERRAIN_LABELS = {
   [TERRAIN_TYPES.GRASS]: 'Трава',
@@ -242,6 +240,8 @@ const VICTORY_MODES = {
 const props = defineProps({
   name: { type: String, required: true },
   size: { type: Number, required: true },
+  minSections: { type: Number, default: 10 },
+  maxSections: { type: Number, default: 150 },
   gridSize: { type: Number, required: true },
   tool: { type: Object, required: true },
   resourceStock: { type: Number, default: null },
@@ -278,20 +278,10 @@ const onStockChange = (event) => {
 }
 
 // Пары наций с объектами на карте: для таблицы дипломатии
-const pairs = computed(() => {
-  const result = []
-  for (let i = 0; i < props.groups.length; i++) {
-    for (let j = i + 1; j < props.groups.length; j++) {
-      const a = props.groups[i]
-      const b = props.groups[j]
-      result.push({ a, b, key: relationKey(a, b) })
-    }
-  }
-  return result
-})
+const pairs = computed(() => relationPairs(props.groups))
 
 const nationLabel = (group) => (props.nationNames[group] ?? '').trim() || `Нация ${group}`
-const relationOf = (pair) => props.relations[pair.key] ?? 'enemy'
+const relationOf = (pair) => props.relations[pair.key] ?? DEFAULT_RELATION
 
 const isTerrainValue = (value) => value === TERRAIN_TYPES.GRASS || value === TERRAIN_TYPES.WATER
 

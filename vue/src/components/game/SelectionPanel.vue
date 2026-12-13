@@ -139,6 +139,7 @@ import { PLAYER_NATION_ID } from '@/game/nations.js'
 const props = defineProps({
   objects: { type: Array, required: true },
   nations: { type: Array, default: () => [] },
+  gridSize: { type: Number, required: true },
 })
 
 // Имя нации выбранного объекта
@@ -163,13 +164,13 @@ const emit = defineEmits(['spawn', 'start-build'])
 import { useStore } from 'vuex'
 const store = useStore()
 
-// Здания, доступные для строительства
-const buildOptions = [
-  { key: 'HOUSE', label: 'Дом (1x1)' },
-  { key: 'TOWER', label: 'Башня (2x2)' },
-  { key: 'WAREHOUSE', label: 'Склад' },
-  { key: 'MARKET', label: 'Рынок' },
-]
+// Здания, доступные для строительства: название и размер берутся из BUILDING_TYPES
+const BUILD_KEYS = ['HOUSE', 'TOWER', 'WAREHOUSE', 'MARKET']
+const buildOptions = BUILD_KEYS.map(key => {
+  const type = BUILDING_TYPES[key]
+  const sections = type.size / props.gridSize
+  return { key, label: `${type.name} (${sections}×${sections})` }
+})
 
 // Проверка достаточности ресурсов
 const canBuy = (nationId, cost) => {

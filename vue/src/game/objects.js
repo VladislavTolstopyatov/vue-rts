@@ -146,7 +146,6 @@ export const BUILDING_TYPES = {
   },
 }
 
-
 // Объекты ресурсов — месторождения: не принадлежат группам, не разрушаются.
 // radius — круг основания (мешает движению), stock — сколько ресурса осталось,
 // material — подпись запаса для интерфейса.
@@ -157,13 +156,11 @@ export const RESOURCE_TYPES = {
   gold: { name: 'Золотое месторождение', material: 'Золото', radius: 20, stock: 25, color: '#e5b747' },
 }
 
-// Подписи ресурсов, которые хранятся на складах (интерфейс редактора карт и HUD)
-export const RESOURCE_LABELS = {
-  wood: 'Дерево',
-  stone: 'Камень',
-  ore: 'Руда',
-  gold: 'Золото',
-}
+// Пустой набор ресурсов склада: все виды из RESOURCE_TYPES с нулями.
+// Единая точка правды для редактора, сценариев, сейвов и статистики.
+export const createResourceAmounts = () => Object.fromEntries(
+  Object.keys(RESOURCE_TYPES).map(key => [key, 0]),
+)
 
 // Группы игроков: число групп не ограничено. Цвет группы — обводка юнита и флаг на здании.
 // Первые группы берут цвета из списка, следующие — оттенок по номеру группы.
@@ -201,7 +198,7 @@ export const createBuilding = (type, x, y, group = 1) => ({
   group,
   health: type.maxHealth,
   ...(type.storesResources && {
-    storedResources: Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0])),
+    storedResources: createResourceAmounts(),
   }),
 })
 
@@ -229,7 +226,7 @@ export const getNationWarehouses = (elements, nationId) => elements.filter(eleme
 // Ключ типа объекта в его таблице типов — для сериализации при сохранении игры и сценария.
 // Сравнение по имени: объекты приходят из реактивных хранилищ (Vuex, ref) как прокси,
 // и прямое сравнение ссылок с таблицей типов всегда ложно. У ресурса ключ — его resourceType.
-const TYPE_TABLES = {
+export const TYPE_TABLES = {
   [OBJECT_KINDS.UNIT]: UNIT_TYPES,
   [OBJECT_KINDS.BUILDING]: BUILDING_TYPES,
   [OBJECT_KINDS.RESOURCE]: RESOURCE_TYPES,

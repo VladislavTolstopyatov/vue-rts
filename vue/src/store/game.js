@@ -11,6 +11,7 @@ import {
   getDepth,
   createUnit,
   createBuilding,
+  createResourceAmounts,
   findSpawnPoint,
   getNationWarehouses,
 } from '@/game/objects.js'
@@ -47,12 +48,7 @@ const goldInWarehouses = (elements) => {
 
 // Подсчёт всех доступных ресурсов на складах нации
 const getNationResources = (elements, nationId) => {
-  const resources = {
-    wood: 0,
-    stone: 0,
-    ore: 0,
-    gold: 0,
-  }
+  const resources = createResourceAmounts()
 
   const warehouses = getNationWarehouses(elements, nationId)
 
@@ -364,18 +360,9 @@ export default {
         return
       }
 
-      // Проверка на воду
-      const halfSize = type.size / 2
-      const corners = [
-        { x: x - halfSize, y: y - halfSize },
-        { x: x + halfSize, y: y - halfSize },
-        { x: x - halfSize, y: y + halfSize },
-        { x: x + halfSize, y: y + halfSize }
-      ]
-
-      // Если хотя бы один угол попадает в воду, отменяем стройку
-      if (corners.some(corner => isWater(map, corner.x, corner.y))) {
-        console.warn("Нельзя строить на воде (задевает край)!")
+      // Проверка на воду: здание не должно задевать водную клетку ни одним углом
+      if (isWater(map, x, y, type.size / 2)) {
+        console.warn('Нельзя строить на воде (задевает край)!')
         return
       }
 
@@ -383,7 +370,7 @@ export default {
       // Для здания радиус примерно равен половине его размера
       const radius = type.size / 2
       if (isOccupied(x, y, radius, store.state.elements, null)) {
-        console.warn("Место занято!")
+        console.warn('Место занято!')
         return
       }
 

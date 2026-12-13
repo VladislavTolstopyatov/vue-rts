@@ -3,7 +3,7 @@
 // Запуск сценария пересоздаёт состояние модуля game.
 import { createMap, worldToScreen } from './map.js'
 import { GRID_SIZE, createTerrain, decodeTerrain } from './terrain.js'
-import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource } from './objects.js'
+import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource, createResourceAmounts } from './objects.js'
 import { createNation, createRelations } from './nations.js'
 import { getCustomScenario } from './customScenarios.js'
 
@@ -167,7 +167,7 @@ export const createScenarioElements = (rows) => rows
 // и ресурсы получают нули. Ключи берём из RESOURCE_TYPES: редактор и экономика должны
 // говорить об одном и том же наборе ресурсов складов.
 export const createScenarioResources = (config = {}, groups) => {
-  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0]))
+  const empty = createResourceAmounts()
   return Object.fromEntries(
     [...groups].map(group => [group, { ...empty, ...config[group] }]),
   )

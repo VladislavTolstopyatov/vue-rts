@@ -6,6 +6,8 @@
         v-model:tool="tool"
         v-model:resource-stock="resourceStock"
         :grid-size="GRID_SIZE"
+        :min-sections="MIN_SECTIONS"
+        :max-sections="MAX_SECTIONS"
         :groups="groups"
         :resources="resources"
         :nation-names="nationNames"
@@ -45,7 +47,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ROUTES } from '@/router/index.js'
 import { GRID_SIZE, TERRAIN_CODES, TERRAIN_TYPES, createTerrain, encodeTerrain, isWater } from '@/game/terrain.js'
-import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource, isOccupied, getTypeKey } from '@/game/objects.js'
+import { RESOURCE_TYPES, TYPE_TABLES, createUnit, createBuilding, createResource, createResourceAmounts, isOccupied, getTypeKey } from '@/game/objects.js'
 import { relationKey } from '@/game/nations.js'
 import { createScenarioElements, createScenarioResources, restoreScenarioTerrain } from '@/game/scenarios.js'
 import { saveCustomScenario, getCustomScenario } from '@/game/customScenarios.js'
@@ -138,12 +140,6 @@ const paintTerrain = ({ col, row }) => {
   }
 }
 
-const TYPE_TABLES = {
-  unit: UNIT_TYPES,
-  building: BUILDING_TYPES,
-  resource: RESOURCE_TYPES,
-}
-
 const placeObject = ({ x, y }) => {
   const current = tool.value
   const type = TYPE_TABLES[current.kind]?.[current.value]
@@ -190,8 +186,7 @@ const eraseObject = ({ x, y }) => {
 }
 
 const onResourceChange = ({ group, key, value }) => {
-  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(resource => [resource, 0]))
-  const current = resources.value[group] ?? empty
+  const current = resources.value[group] ?? createResourceAmounts()
   resources.value = { ...resources.value, [group]: { ...current, [key]: value } }
 }
 

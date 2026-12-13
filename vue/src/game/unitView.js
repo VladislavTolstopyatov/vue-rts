@@ -1,4 +1,4 @@
-import { worldToScreen } from './map.js'
+import { worldToScreen, toPoints } from './map.js'
 
 // Направления на экране в порядке поворота от положительной мировой оси X.
 export const UNIT_DIRECTIONS = ['ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ', 'С', 'СВ', 'В']
@@ -17,8 +17,6 @@ const PROFILES = {
   archer: { length: 0.76, width: 0.76, height: 2.24, material: '#465641', roof: '#647a52' },
   scout: { length: 1.15, width: 0.72, height: 1.38, material: '#495764', roof: '#71828d' },
 }
-
-const points = vertices => vertices.map(({ x, y }) => `${x},${y}`).join(' ')
 
 export const getUnitView = (facing, type, gridSize) => {
   const { radius, appearance } = type
@@ -50,8 +48,8 @@ export const getUnitView = (facing, type, gridSize) => {
     const at = (u, v) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - height * v })
     return [{
       ...side,
-      outline: points([a, b, top[next], top[index]]),
-      detail: points(side.mark.map(([u, v]) => at(u, v))),
+      outline: toPoints([a, b, top[next], top[index]]),
+      detail: toPoints(side.mark.map(([u, v]) => at(u, v))),
     }]
   })
 
@@ -60,8 +58,8 @@ export const getUnitView = (facing, type, gridSize) => {
     material: profile.material,
     roof: profile.roof,
     sides,
-    top: points(top),
-    arrow: points([
+    top: toPoints(top),
+    arrow: toPoints([
       project(length * 0.84, 0, height),
       project(-length * 0.48, width * 0.67, height),
       project(-length * 0.19, 0, height),

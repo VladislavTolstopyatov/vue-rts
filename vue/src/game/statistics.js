@@ -1,12 +1,8 @@
+import { createResourceAmounts } from './objects.js'
 
 // Создание пустой статистики одной нации
 export const createNationStatistics = () => ({
-  gatheredResources: {
-    wood: 0,
-    stone: 0,
-    ore: 0,
-    gold: 0,
-  },
+  gatheredResources: createResourceAmounts(),
   destroyedUnits: 0,
   destroyedBuildings: 0,
 })

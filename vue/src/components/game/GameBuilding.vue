@@ -61,9 +61,9 @@
 
 <script setup>
 import { computed } from 'vue'
-import { worldToScreen } from '@/game/map.js'
+import { worldToScreen, toPoints } from '@/game/map.js'
 import { getGroupColor, getTypeKey } from '@/game/objects.js'
-import { toPoints, along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
+import { along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
 import HealthBar from '@/components/game/HealthBar.vue'
 
 const props = defineProps({
@@ -77,16 +77,24 @@ const stroke = computed(() => props.selected ? '#ffe08a' : '#3b2a17')
 const groupColor = computed(() => getGroupColor(props.building.group))
 const typeKey = computed(() => getTypeKey(props.building))
 
-// Очертания здания: квадратное основание в мире → ромб на экране, стены поднимаем
-// на высоту здания. На экране: north — верхний угол ромба, east — правый,
-// south — нижний, west — левый.
-const faces = computed(() => {
+// Углы основания здания в экранных координатах: квадрат в мире → ромб на экране
+const corners = computed(() => {
   const { x, y, type } = props.building
   const half = type.size / 2
   const corner = (dx, dy) => worldToScreen(x + dx, y + dy, props.gridSize)
-  const south = corner(half, half)
-  const east = corner(half, -half)
-  const west = corner(-half, half)
+  return {
+    north: corner(-half, -half),
+    east: corner(half, -half),
+    south: corner(half, half),
+    west: corner(-half, half),
+  }
+})
+
+// Очертания здания: стены поднимаем на высоту здания.
+// На экране: north — верхний угол ромба, east — правый, south — нижний, west — левый.
+const faces = computed(() => {
+  const { x, y, type } = props.building
+  const { south, east, west } = corners.value
   const up = (point) => ({ x: point.x, y: point.y - type.height })
   return { top: up(worldToScreen(x, y, props.gridSize)), ...wallFaces(west, south, east, up) }
 })
@@ -103,13 +111,8 @@ const ROOFS = {
 }
 
 const model = computed(() => {
-  const { x, y, type } = props.building
-  const half = type.size / 2
-  const corner = (dx, dy) => worldToScreen(x + dx, y + dy, props.gridSize)
-  const north = corner(-half, -half)
-  const east = corner(half, -half)
-  const south = corner(half, half)
-  const west = corner(-half, half)
+  const { type } = props.building
+  const { north, east, south, west } = corners.value
   const up = (point, height = type.height) => ({ x: point.x, y: point.y - height })
 
   const upN = up(north)
