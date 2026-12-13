@@ -13,8 +13,8 @@
       @keydown.space.stop.prevent="emit('select')"
   >
     <!-- Стены -->
-    <polygon :points="model.left" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.8)" />
-    <polygon :points="model.right" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.65)" />
+    <polygon :points="faces.left" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.8)" />
+    <polygon :points="faces.right" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.65)" />
 
     <!-- Крыша: шатёр, зубцы или навес рынка -->
     <template v-if="model.roofKind === 'pyramid'">
