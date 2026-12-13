@@ -19,7 +19,8 @@ import { createStatistics } from './statistics.js'
 export const SLOT_COUNT = 5
 
 // 2 — в снимок добавлены нации, дипломатия, режим победы и золото наций
-// 3 — месторождения со запасом и складами, груз и направление взгляда юнитов
+// 3 — месторождения с запасом и складами, груз и направление взгляда юнитов,
+//     туман войны и статистика игрового сеанса
 const SAVE_VERSION = 3
 const STORAGE_PREFIX = 'rts:save:'
 
@@ -116,6 +117,15 @@ const restoreElement = (row) => {
   }
 }
 
+// Ресурсы групп из снимка: недостающие ключи складов дозаполняются нулями,
+// чтобы старые сохранения не теряли новые виды ресурсов
+const normalizeResources = (resources = {}) => Object.fromEntries(
+  Object.entries(resources).map(([group, amounts]) => [group, {
+    ...Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0])),
+    ...amounts,
+  }]),
+)
+
 export const serializeGame = (state) => ({
   version: SAVE_VERSION,
   savedAt: new Date().toISOString(),
@@ -180,7 +190,7 @@ export const deserializeGame = (snapshot) => {
     selectedIds: snapshot.selectedIds,
     paused: snapshot.paused,
     gameOver: snapshot.gameOver,
-    resources: snapshot.resources,
+    resources: normalizeResources(snapshot.resources),
     fog: snapshot.fog,
   }
 }

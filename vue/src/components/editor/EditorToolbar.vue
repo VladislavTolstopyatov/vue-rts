@@ -95,6 +95,18 @@
           {{ type.name }}
         </button>
       </div>
+      <div v-if="tool.kind === 'resource'" class="editor-toolbar__row">
+        <label for="editor-stock">Запас месторождения:</label>
+        <input
+            id="editor-stock"
+            type="number"
+            min="1"
+            :value="resourceStock ?? ''"
+            :placeholder="defaultStock"
+            @input="onStockChange"
+        >
+        <span class="editor-toolbar__note">пусто — {{ defaultStock }}</span>
+      </div>
 
       <div class="editor-toolbar__row editor-toolbar__group">
         <label :for="`editor-group`">Группа:</label>
@@ -227,6 +239,7 @@ const props = defineProps({
   size: { type: Number, required: true },
   gridSize: { type: Number, required: true },
   tool: { type: Object, required: true },
+  resourceStock: { type: Number, default: null },
   groups: { type: Array, required: true },
   resources: { type: Object, required: true },
   nationNames: { type: Object, required: true },
@@ -237,6 +250,7 @@ const emit = defineEmits([
   'update:name',
   'update:size',
   'update:tool',
+  'update:resourceStock',
   'resource-change',
   'nation-name',
   'victory-mode',
@@ -249,6 +263,14 @@ const emit = defineEmits([
 ])
 
 const isActive = (kind, value) => props.tool.kind === kind && props.tool.value === value
+
+// Запас выбранного месторождения по умолчанию: подсказка в пустом поле ввода
+const defaultStock = computed(() => RESOURCE_TYPES[props.tool.value]?.stock ?? 0)
+
+const onStockChange = (event) => {
+  const value = Math.floor(Number(event.target.value))
+  emit('update:resourceStock', value > 0 ? value : null)
+}
 
 // Пары наций с объектами на карте: для таблицы дипломатии
 const pairs = computed(() => {
@@ -366,6 +388,7 @@ const onGroupChange = (event) => {
 
 .editor-toolbar__resource-grid {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -376,7 +399,7 @@ const onGroupChange = (event) => {
   color: #b9cba5;
 
   input {
-    width: 80px;
+    width: 64px;
   }
 }
 

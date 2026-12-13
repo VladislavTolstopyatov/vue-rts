@@ -163,11 +163,15 @@ export const createScenarioElements = (rows) => rows
   .map(createScenarioElement)
   .filter(Boolean)
 
-// Начальные ресурсы групп: у каждой группы с объектами — свой набор, отсутствующим в
-// конфигурации группам — нули
-export const createScenarioResources = (config = {}, groups) => Object.fromEntries(
-  [...groups].map(group => [group, { gold: 0, wood: 0, food: 0, ...config[group] }]),
-)
+// Начальные ресурсы групп: у каждой группы с объектами — свой набор; недостающие группы
+// и ресурсы получают нули. Ключи берём из RESOURCE_TYPES: редактор и экономика должны
+// говорить об одном и том же наборе ресурсов складов.
+export const createScenarioResources = (config = {}, groups) => {
+  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0]))
+  return Object.fromEntries(
+    [...groups].map(group => [group, { ...empty, ...config[group] }]),
+  )
+}
 
 // Экономическая обстановка встроенных сценариев: вокруг каждого городского центра —
 // склад своей нации и четыре месторождения. В кастомных сценариях из редактора склады
@@ -205,13 +209,13 @@ const createScenarioPolitics = (scenario, groups) => {
 }
 
 // Стартовые ресурсы сценария лежат в state.resources, а добыча, цены и рынок живут на складах:
-// сеем стартовое золото и дерево на первый склад группы, иначе редакторские ресурсы нельзя потратить.
-// Еды на складах нет (ключа нет в RESOURCE_TYPES) — она остаётся только в state.resources.
+// сеем все стартовые ресурсы группы на её первый склад, иначе редакторские ресурсы нельзя
+// потратить. Без склада ресурсы остаются только в state.resources и в игре недоступны.
 const seedWarehouseResources = (elements, resources) => {
   for (const [group, amounts] of Object.entries(resources ?? {})) {
     const warehouse = elements.find(element => element.group === Number(group) && element.type?.storesResources)
     if (!warehouse) continue
-    for (const key of ['gold', 'wood']) {
+    for (const key of Object.keys(RESOURCE_TYPES)) {
       const amount = amounts?.[key] ?? 0
       if (amount) warehouse.storedResources[key] = (warehouse.storedResources[key] ?? 0) + amount
     }
