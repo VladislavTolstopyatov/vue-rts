@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 import {
   worldToScreen,
@@ -64,7 +64,7 @@ import {
   getWaterPath,
 } from '@/game/map.js'
 import { getFogPaths } from '@/game/fogOfWar.js'
-import { useCamera } from '@/game/useCamera.js'
+import { useMapInput } from '@/game/useMapInput.js'
 
 const emit = defineEmits([
   'tick',
@@ -91,16 +91,6 @@ const yLabel = computed(() => worldToScreen(0, map.value.gridSize * 4, map.value
 
 const svgRef = ref(null)
 
-// Клиентские координаты мыши → координаты внутри SVG (учитывает камеру и положение на странице)
-const toSvgPoint = (clientX, clientY) => {
-  const matrix = svgRef.value?.getScreenCTM()
-  return matrix ? new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse()) : null
-}
-
-const camera = useCamera(projected)
-// Ref viewBox для авто-распаковки в шаблоне
-const viewBox = camera.viewBox
-
 const onContextMenu = (event) => {
   const point = toSvgPoint(event.clientX, event.clientY)
   if (!point) return
@@ -113,17 +103,10 @@ const onContextMenu = (event) => {
   })
 }
 
-const onWheel = (event) => {
-  if (event.deltaY === 0) return
-  camera.zoomBy(event.deltaY < 0 ? 1.1 : 1 / 1.1)
-}
-
 // Мышь: ЛКМ — выбор/рамка, СКМ — перетаскивание камеры, курсор у края — прокрутка
-const mouse = ref(null)
 const selectionStart = ref(null)
 const selectionEnd = ref(null)
 const isSelecting = ref(false)
-let dragLast = null
 let suppressClick = false
 
 const selectionStyle = computed(() => {
@@ -138,70 +121,55 @@ const selectionStyle = computed(() => {
   }
 })
 
-const getLocalPoint = (event) => {
-  const rect = svgRef.value.parentElement.getBoundingClientRect()
-  return {
-    x: event.clientX - rect.left,
-    y: event.clientY - rect.top,
-    width: rect.width,
-    height: rect.height,
-  }
-}
-
-const onMouseDown = (event) => {
-  if (event.button === 1) {
-    event.preventDefault()
-    dragLast = { x: event.clientX, y: event.clientY }
-    return
-  }
-  if (event.button !== 0) return
-  const point = getLocalPoint(event)
-  selectionStart.value = { x: point.x, y: point.y, clientX: event.clientX, clientY: event.clientY }
-  selectionEnd.value = { x: point.x, y: point.y }
-}
-
-const onMouseMove = (event) => {
-  const local = getLocalPoint(event)
-  const isInside = local.x >= 0 && local.y >= 0
-    && local.x <= local.width && local.y <= local.height
-  mouse.value = isInside ? local : null
-
-  if (dragLast) {
-    camera.dragBy(event.clientX - dragLast.x, event.clientY - dragLast.y)
-    dragLast = { x: event.clientX, y: event.clientY }
-  }
-
-  const start = selectionStart.value
-  if (!start) return
-  selectionEnd.value = { x: local.x, y: local.y }
-  if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 6) {
-    isSelecting.value = true
-  }
-}
-
-const onMouseUp = (event) => {
-  if (event.button === 1) dragLast = null
-  const start = selectionStart.value
-  if (event.button !== 0 || !start) return
-  if (isSelecting.value) {
-    const first = toSvgPoint(start.clientX, start.clientY)
-    const last = toSvgPoint(event.clientX, event.clientY)
-    if (first && last) {
-      emit('select-area', {
-        left: Math.min(first.x, last.x),
-        top: Math.min(first.y, last.y),
-        right: Math.max(first.x, last.x),
-        bottom: Math.max(first.y, last.y),
-        additive: event.shiftKey,
-      })
+const { camera, viewBox, mouse, toSvgPoint, onMouseDown, onWheel } = useMapInput(projected, svgRef, {
+  edgeScroll: () => !selectionStart.value,
+  onMouseDown: (event, local) => {
+    if (event.button !== 0) return
+    selectionStart.value = { x: local.x, y: local.y, clientX: event.clientX, clientY: event.clientY }
+    selectionEnd.value = { x: local.x, y: local.y }
+  },
+  onMouseMove: (event, local) => {
+    const start = selectionStart.value
+    if (!start) return
+    selectionEnd.value = { x: local.x, y: local.y }
+    if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 6) {
+      isSelecting.value = true
     }
-    // Блокирует click после рамки, чтобы он не сбросил выбор
-    suppressClick = true
-    window.setTimeout(() => suppressClick = false, 0)
-  }
-  selectionStart.value = null
-  isSelecting.value = false
-}
+  },
+  onMouseUp: (event) => {
+    const start = selectionStart.value
+    if (event.button !== 0 || !start) return
+    if (isSelecting.value) {
+      const first = toSvgPoint(start.clientX, start.clientY)
+      const last = toSvgPoint(event.clientX, event.clientY)
+      if (first && last) {
+        emit('select-area', {
+          left: Math.min(first.x, last.x),
+          top: Math.min(first.y, last.y),
+          right: Math.max(first.x, last.x),
+          bottom: Math.max(first.y, last.y),
+          additive: event.shiftKey,
+        })
+      }
+      // Блокирует click после рамки, чтобы он не сбросил выбор
+      suppressClick = true
+      window.setTimeout(() => suppressClick = false, 0)
+    }
+    selectionStart.value = null
+    isSelecting.value = false
+  },
+  onKeyDown: (event) => {
+    if (event.code === 'Escape') emit('cancel')
+    // Пробел — пауза; если фокус на юните, его обработчик перехватит нажатие раньше
+    if (event.code === 'Space') {
+      if (!event.repeat) emit('toggle-pause')
+      event.preventDefault()
+      return true
+    }
+    return false
+  },
+  onFrame: (delta) => emit('tick', delta),
+})
 
 const onClickCapture = (event) => {
   if (!suppressClick) return
@@ -210,68 +178,11 @@ const onClickCapture = (event) => {
   suppressClick = false
 }
 
-// Клавиатура: WASD/стрелки — камера, Esc — снять выбор, пробел — пауза
-const onKeyDown = (event) => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return
-  if (event.target instanceof HTMLElement
-    && event.target.closest('input, textarea, select, [contenteditable]')) return
-  if (event.code === 'Escape') emit('cancel')
-  // Пробел — пауза; если фокус на юните, его обработчик перехватит нажатие раньше
-  if (event.code === 'Space') {
-    if (!event.repeat) emit('toggle-pause')
-    event.preventDefault()
-    return
-  }
-  camera.onKeyDown(event)
-}
-
-const onKeyUp = (event) => {
-  camera.onKeyUp(event)
-}
-
-const clearInput = () => {
-  camera.clearInput()
-  dragLast = null
-}
-
 // При запуске сценария (и «Заново») камера встаёт на базу группы 1
 const homeView = computed(() => store.getters['game/getHomeView'])
 watch(homeView, (view) => {
   camera.setView(view.x, view.y)
 }, { immediate: true })
-
-// Игровой цикл: камера + tick для мира
-let animationFrame = 0
-let previousTime = 0
-
-const updateFrame = (time) => {
-  // Ограничение delta после неактивной вкладки
-  const delta = Math.max(0, Math.min((time - previousTime) / 1000, 0.05))
-  previousTime = time
-  camera.update(delta, mouse.value, !selectionStart.value && !dragLast)
-  emit('tick', delta)
-  animationFrame = requestAnimationFrame(updateFrame)
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeyDown)
-  window.addEventListener('keyup', onKeyUp)
-  window.addEventListener('blur', clearInput)
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
-  previousTime = performance.now()
-  animationFrame = requestAnimationFrame(updateFrame)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKeyDown)
-  window.removeEventListener('keyup', onKeyUp)
-  window.removeEventListener('blur', clearInput)
-  window.removeEventListener('mousemove', onMouseMove)
-  window.removeEventListener('mouseup', onMouseUp)
-  cancelAnimationFrame(animationFrame)
-  clearInput()
-})
 
 const onBackgroundClick = (event) => {
   if (props.buildMode) {

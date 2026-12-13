@@ -3,12 +3,11 @@
 // обхода — игра продолжается ровно с того момента, где остановилась), выбор, паузу,
 // конец игры и ресурсы групп.
 import {
-  UNIT_TYPES,
-  BUILDING_TYPES,
-  RESOURCE_TYPES,
+  TYPE_TABLES,
   createUnit,
   createBuilding,
   createResource,
+  createResourceAmounts,
   getTypeKey,
   setNextElementId,
 } from './objects.js'
@@ -59,6 +58,9 @@ export const listSaves = () => Array.from({ length: SLOT_COUNT }, (_, slot) => {
 
 export const loadGameSnapshot = (slot) => readSlot(slot)
 
+// Дата сохранения для списков слотов (главная страница и меню сохранений)
+export const formatSaveDate = (iso) => new Date(iso).toLocaleString()
+
 // Запись текущего состояния игры в слот
 export const saveGame = (slot, state) => {
   if (!Number.isInteger(slot) || slot < 0 || slot >= SLOT_COUNT) return false
@@ -72,12 +74,6 @@ export const deleteSave = (slot) => {
   } catch {
     return false
   }
-}
-
-const TYPE_TABLES = {
-  unit: UNIT_TYPES,
-  building: BUILDING_TYPES,
-  resource: RESOURCE_TYPES,
 }
 
 const serializeElement = (element) => ({
@@ -98,6 +94,10 @@ const serializeElement = (element) => ({
   stock: element.stock,
 })
 
+// Ресурсы склада из снимка: недостающие виды дозаполняются нулями, чтобы старые
+// сохранения не теряли новые виды ресурсов (и не получали NaN при пополнении склада)
+const normalizeAmounts = (amounts = {}) => ({ ...createResourceAmounts(), ...amounts })
+
 const restoreElement = (row) => {
   const type = TYPE_TABLES[row.kind]?.[row.typeKey]
   if (!type) return null
@@ -113,17 +113,13 @@ const restoreElement = (row) => {
     attackCooldown: row.attackCooldown,
     ...(row.facing !== undefined && { facing: row.facing }),
     ...(row.cargo !== undefined && { cargo: row.cargo, cargoType: row.cargoType ?? null }),
-    ...(row.storedResources && { storedResources: row.storedResources }),
+    ...(row.storedResources && { storedResources: normalizeAmounts(row.storedResources) }),
   }
 }
 
-// Ресурсы групп из снимка: недостающие ключи складов дозаполняются нулями,
-// чтобы старые сохранения не теряли новые виды ресурсов
+// Ресурсы групп из снимка: недостающие ключи дозаполняются нулями
 const normalizeResources = (resources = {}) => Object.fromEntries(
-  Object.entries(resources).map(([group, amounts]) => [group, {
-    ...Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0])),
-    ...amounts,
-  }]),
+  Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]),
 )
 
 export const serializeGame = (state) => ({

@@ -6,6 +6,8 @@
         v-model:tool="tool"
         v-model:resource-stock="resourceStock"
         :grid-size="GRID_SIZE"
+        :min-sections="MIN_SECTIONS"
+        :max-sections="MAX_SECTIONS"
         :groups="groups"
         :resources="resources"
         :nation-names="nationNames"
@@ -45,7 +47,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ROUTES } from '@/router/index.js'
 import { GRID_SIZE, TERRAIN_CODES, TERRAIN_TYPES, createTerrain, encodeTerrain, isWater } from '@/game/terrain.js'
-import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource, isOccupied, getTypeKey } from '@/game/objects.js'
+import { RESOURCE_TYPES, TYPE_TABLES, createUnit, createBuilding, createResource, createResourceAmounts, isOccupied, getTypeKey } from '@/game/objects.js'
 import { relationKey } from '@/game/nations.js'
 import { createScenarioElements, createScenarioResources, restoreScenarioTerrain } from '@/game/scenarios.js'
 import { saveCustomScenario, getCustomScenario } from '@/game/customScenarios.js'
@@ -101,6 +103,15 @@ const groupsWithoutWarehouse = computed(() => {
     !warehouses.has(group) && Object.values(resources.value[group] ?? {}).some(amount => amount > 0))
 })
 
+const warehouseWarning = computed(() => groupsWithoutWarehouse.value.length
+  ? `У групп ${groupsWithoutWarehouse.value.join(', ')} нет склада — стартовые ресурсы не попадут в игру`
+  : null)
+
+// Запас месторождения относится к выбранному типу: при смене типа возвращаем значение по умолчанию
+watch(() => tool.value.value, () => {
+  if (tool.value.kind === 'resource') resourceStock.value = null
+})
+
 const flash = (text) => {
   message.value = text
   window.clearTimeout(messageTimer)
@@ -127,12 +138,6 @@ const paintTerrain = ({ col, row }) => {
       terrainEdited = true
     }
   }
-}
-
-const TYPE_TABLES = {
-  unit: UNIT_TYPES,
-  building: BUILDING_TYPES,
-  resource: RESOURCE_TYPES,
 }
 
 const placeObject = ({ x, y }) => {
@@ -181,8 +186,7 @@ const eraseObject = ({ x, y }) => {
 }
 
 const onResourceChange = ({ group, key, value }) => {
-  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(resource => [resource, 0]))
-  const current = resources.value[group] ?? empty
+  const current = resources.value[group] ?? createResourceAmounts()
   resources.value = { ...resources.value, [group]: { ...current, [key]: value } }
 }
 
@@ -248,7 +252,13 @@ const buildScenario = () => ({
     codes: encodeTerrain(terrain.value),
   },
   objects: objects.value.map(toScenarioRow),
-  resources: JSON.parse(JSON.stringify(resources.value)),
+  // Только текущие группы и известные виды ресурсов: старые записи и устаревший ключ food не переезжают в сценарий
+  resources: Object.fromEntries(
+    groups.value.map(group => [
+      group,
+      Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, resources.value[group]?.[key] ?? 0])),
+    ]),
+  ),
   // Нации: группы с объектами карты; пустое имя заменяется «Нация N»
   nations: groups.value.map(group => ({
     id: group,
@@ -267,13 +277,12 @@ const saveScenario = () => {
     return null
   }
   editId.value = id
-  flash(groupsWithoutWarehouse.value.length
-    ? `Сценарий сохранён. У групп ${groupsWithoutWarehouse.value.join(', ')} нет склада — стартовые ресурсы не попадут в игру`
-    : 'Сценарий сохранён')
+  flash(warehouseWarning.value ? `Сценарий сохранён. ${warehouseWarning.value}` : 'Сценарий сохранён')
   return id
 }
 
 const runScenario = () => {
+  if (warehouseWarning.value && !confirm(`${warehouseWarning.value}. Запустить сценарий?`)) return
   const id = saveScenario()
   if (!id) return
   router.push({ name: ROUTES.GAME, query: { scenario: id } })

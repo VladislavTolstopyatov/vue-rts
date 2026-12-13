@@ -3,7 +3,7 @@
 // Запуск сценария пересоздаёт состояние модуля game.
 import { createMap, worldToScreen } from './map.js'
 import { GRID_SIZE, createTerrain, decodeTerrain } from './terrain.js'
-import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource } from './objects.js'
+import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, createUnit, createBuilding, createResource, createResourceAmounts } from './objects.js'
 import { createNation, createRelations } from './nations.js'
 import { getCustomScenario } from './customScenarios.js'
 
@@ -167,7 +167,7 @@ export const createScenarioElements = (rows) => rows
 // и ресурсы получают нули. Ключи берём из RESOURCE_TYPES: редактор и экономика должны
 // говорить об одном и том же наборе ресурсов складов.
 export const createScenarioResources = (config = {}, groups) => {
-  const empty = Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, 0]))
+  const empty = createResourceAmounts()
   return Object.fromEntries(
     [...groups].map(group => [group, { ...empty, ...config[group] }]),
   )
@@ -190,10 +190,21 @@ const createEconomyElements = (elements, scenario) => elements
     ]
   })
 
+// Золото на складах наций — стартовый счётчик экономической победы. Ресурсы группы без
+// склада в игре недоступны, поэтому и победе не помогают.
+const warehouseGold = (elements) => {
+  const gold = {}
+  for (const element of elements) {
+    if (!element.type?.storesResources) continue
+    gold[element.group] = (gold[element.group] ?? 0) + (element.storedResources.gold ?? 0)
+  }
+  return gold
+}
+
 // Нации и дипломатия сценария: нации объявлены в нём либо выведены из групп на карте,
 // отношения по умолчанию — каждая пара «враги» (сценарий может переопределить пары);
 // плюс режим победы и золото наций
-const createScenarioPolitics = (scenario, groups) => {
+const createScenarioPolitics = (scenario, groups, elements) => {
   const nations = (scenario.nations?.length ? scenario.nations : [...groups].map(id => ({ id, name: `Нация ${id}` })))
     .map(nation => createNation(nation.id, nation.name))
   return {
@@ -201,10 +212,8 @@ const createScenarioPolitics = (scenario, groups) => {
     relations: { ...createRelations(nations.map(nation => nation.id)), ...(scenario.relations ?? {}) },
     // Режим победы сценария (destruction/extermination/economy) и порог золота для economy
     victory: scenario.victory ?? { mode: 'destruction' },
-    // Накопленное золото наций: стартовое золото сценария + доставленное (дозаполняется в TICK)
-    gold: Object.fromEntries(
-      Object.entries(scenario.resources ?? {}).map(([group, groupResources]) => [group, groupResources.gold ?? 0]),
-    ),
+    // Накопленное золото наций: стартовое золото со складов + доставленное (дозаполняется в TICK)
+    gold: warehouseGold(elements),
   }
 }
 
@@ -237,7 +246,7 @@ const createCustomState = (scenario) => {
     scenarioId: scenario.id,
     scenarioName: scenario.name,
     startedGroups: groups.size,
-    ...createScenarioPolitics(scenario, groups),
+    ...createScenarioPolitics(scenario, groups, elements),
     // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
     homeView: createHomeView(elements, map.gridSize),
     elements,
@@ -264,7 +273,7 @@ export const createScenarioState = (id) => {
     scenarioName: scenario.name,
     // Сколько групп было на карте при запуске; конец игры проверяется только если их было несколько
     startedGroups: groups.size,
-    ...createScenarioPolitics(scenario, groups),
+    ...createScenarioPolitics(scenario, groups, allElements),
     // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
     homeView: createHomeView(elements, GRID_SIZE),
     elements: allElements,

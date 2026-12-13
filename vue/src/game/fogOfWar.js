@@ -16,33 +16,27 @@ export const createFog = (map, saved) => ({
   buildings: { ...saved?.buildings },
 })
 
-// Здание обнаружено, если видна хотя бы одна клетка его основания.
-export const isVisible = (map, fog, object) => {
+// Обход клеток основания объекта: здание занимает квадрат, остальные — точку.
+// callback(index) возвращает true, если клетка подошла (обход прекращается).
+const forEachFootprintCell = (map, object, callback) => {
   const half = isBuilding(object) ? object.type.size / 2 : 0
   const first = worldToCell(map, object.x - half, object.y - half)
   const last = worldToCell(map, object.x + half, object.y + half)
   for (let row = first.row; row <= last.row; row++) {
     for (let col = first.col; col <= last.col; col++) {
-      if (fog.visible[cellIndex(map, col, row)]) return true
+      if (callback(cellIndex(map, col, row))) return true
     }
   }
   return false
 }
+
+// Здание обнаружено, если видна хотя бы одна клетка его основания.
+export const isVisible = (map, fog, object) => forEachFootprintCell(map, object, index => fog.visible[index])
 
 export const canSeeObject = (state, object) => own(object) || isVisible(state.map, state.fog, object)
 
 // Здание попадает в разведанную область, если открыта хотя бы одна клетка его основания.
-export const isExplored = (map, fog, object) => {
-  const half = isBuilding(object) ? object.type.size / 2 : 0
-  const first = worldToCell(map, object.x - half, object.y - half)
-  const last = worldToCell(map, object.x + half, object.y + half)
-  for (let row = first.row; row <= last.row; row++) {
-    for (let col = first.col; col <= last.col; col++) {
-      if (fog.explored[cellIndex(map, col, row)]) return true
-    }
-  }
-  return false
-}
+export const isExplored = (map, fog, object) => forEachFootprintCell(map, object, index => fog.explored[index])
 
 const restoreMemory = record => ({ ...record, kind: 'building', type: BUILDING_TYPES[record.typeKey], remembered: true })
 export const rememberedBuildings = state => Object.values(state.fog.buildings)

@@ -14,7 +14,7 @@
           <template v-else>
             <span class="save-menu__meta">
               <b>Слот {{ item.slot + 1 }}: {{ item.name }}</b>
-              {{ mapLabel(item) }} · групп: {{ item.groups }} · {{ formatDate(item.savedAt) }}
+              {{ mapLabel(item) }} · групп: {{ item.groups }} · {{ formatSaveDate(item.savedAt) }}
             </span>
             <button type="button" @click="load(item)">Загрузить</button>
             <button type="button" class="save-menu__danger" @click="remove(item)">Удалить</button>
@@ -33,7 +33,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useStore } from 'vuex'
-import { listSaves, deleteSave } from '@/game/saves.js'
+import { listSaves, deleteSave, formatSaveDate } from '@/game/saves.js'
 
 const emit = defineEmits(['close'])
 const store = useStore()
@@ -45,8 +45,6 @@ const refresh = () => {
 }
 
 const mapLabel = (item) => item.mapLabel ? `карта ${item.mapLabel}` : ''
-
-const formatDate = (iso) => new Date(iso).toLocaleString()
 
 const save = (item) => {
   if (!item.empty && !confirm(`Перезаписать сохранение в слоте ${item.slot + 1}?`)) return

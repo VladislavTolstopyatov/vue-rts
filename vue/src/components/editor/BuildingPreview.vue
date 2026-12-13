@@ -81,13 +81,14 @@
 
 <script setup>
 import { computed } from 'vue'
+import { toPoints } from '@/game/map.js'
+import { along, wallFaces, quadPoints, merlonQuads, pyramidFaces } from '@/game/buildingModel.js'
 
 // Мини-модель здания для панели редактора: изометрическая сцена из простых фигур
 // в духе объектов ресурсов (лес/каменоломня), без флага группы и полосы здоровья.
 const props = defineProps({
   type: { type: Object, required: true },
   typeKey: { type: String, required: true },
-  gridSize: { type: Number, required: true },
 })
 
 const hasPyramidRoof = computed(() => ['TOWN_CENTER', 'HOUSE', 'WAREHOUSE'].includes(props.typeKey))
@@ -106,9 +107,6 @@ const model = computed(() => {
   const south = { x: cx, y: cy + hy }
   const west = { x: cx - hx, y: cy }
   const up = (point, height = wall) => ({ x: point.x, y: point.y - height })
-  const points = list => list.map(point => `${point.x},${point.y}`).join(' ')
-  const along = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-  const quad = (a, b, height) => points([a, b, up(b, height), up(a, height)])
 
   const upN = up(north)
   const upE = up(east)
@@ -119,28 +117,21 @@ const model = computed(() => {
     ? { x: cx, y: upN.y - lift }
     : { x: cx, y: cy - wall - 10 }
 
-  const merlons = []
-  if (key === 'BARRACKS' || key === 'TOWER') {
-    for (const [from, to] of [[upW, upS], [upS, upE]]) {
-      for (const t of [0.18, 0.5, 0.82]) {
-        const a = along(from, to, t)
-        const b = along(from, to, t + 0.12)
-        merlons.push(points([a, b, up(b, 5), up(a, 5)]))
-      }
-    }
-  }
+  const merlons = key === 'BARRACKS' || key === 'TOWER'
+    ? [...merlonQuads(upW, upS, 5, up), ...merlonQuads(upS, upE, 5, up)]
+    : []
 
-  const door = quad(along(south, east, 0.14), along(south, east, 0.46), wall * 0.62)
-  const window = quad(along(west, south, 0.28), along(west, south, 0.56), wall * 0.34)
-  const arrowSlit = points([
+  const door = quadPoints(along(south, east, 0.14), along(south, east, 0.46), 0, wall * 0.62, up)
+  const window = quadPoints(along(west, south, 0.28), along(west, south, 0.56), 0, wall * 0.34, up)
+  const arrowSlit = toPoints([
     along(south, east, 0.3),
     along(south, east, 0.4),
     up(along(south, east, 0.4), wall * 0.34),
     up(along(south, east, 0.3), wall * 0.34),
   ])
 
-  const towerLeft = points([along(west, south, 0.02), along(west, south, 0.2), up(along(west, south, 0.2), wall + 10), up(along(west, south, 0.02), wall + 10)])
-  const towerRight = points([along(south, east, 0.8), along(south, east, 0.98), up(along(south, east, 0.98), wall + 10), up(along(south, east, 0.8), wall + 10)])
+  const towerLeft = toPoints([along(west, south, 0.02), along(west, south, 0.2), up(along(west, south, 0.2), wall + 10), up(along(west, south, 0.02), wall + 10)])
+  const towerRight = toPoints([along(south, east, 0.8), along(south, east, 0.98), up(along(south, east, 0.98), wall + 10), up(along(south, east, 0.8), wall + 10)])
 
   const cratePoints = [
     { x: cx - hx - 18, y: cy + 4 },
@@ -154,31 +145,27 @@ const model = computed(() => {
     cy,
     hx,
     hy,
-    base: points([north, east, south, west]),
-    left: points([west, south, upS, upW]),
-    right: points([south, east, upE, upS]),
-    roof: points([upN, upE, upS, upW]),
+    base: toPoints([north, east, south, west]),
+    ...wallFaces(west, south, east, up),
+    roof: toPoints([upN, upE, upS, upW]),
     upN,
     upE,
     upS,
     upW,
     apex,
-    flag: points([{ x: apex.x, y: apex.y - 13 }, { x: apex.x + 16, y: apex.y - 9 }, { x: apex.x, y: apex.y - 5 }]),
-    roofFrontLeft: points([upW, upS, apex]),
-    roofFrontRight: points([upS, upE, apex]),
-    roofBackRight: points([upE, upN, apex]),
-    roofBackLeft: points([upN, upW, apex]),
+    flag: toPoints([{ x: apex.x, y: apex.y - 13 }, { x: apex.x + 16, y: apex.y - 9 }, { x: apex.x, y: apex.y - 5 }]),
+    ...pyramidFaces(upN, upE, upS, upW, apex),
     merlons,
     door,
     window,
     arrowSlit,
-    awningLeft: points([upW, upS, apex]),
-    awningRight: points([upS, upE, apex]),
+    awningLeft: toPoints([upW, upS, apex]),
+    awningRight: toPoints([upS, upE, apex]),
     towerLeft,
     towerRight,
-    towerLeftRoof: points([up(along(west, south, 0.02), wall + 10), up(along(west, south, 0.2), wall + 10), { x: along(west, south, 0.11).x, y: along(west, south, 0.11).y - wall - 22 }]),
-    towerRightRoof: points([up(along(south, east, 0.8), wall + 10), up(along(south, east, 0.98), wall + 10), { x: along(south, east, 0.89).x, y: along(south, east, 0.89).y - wall - 22 }]),
-    crate: points(cratePoints),
+    towerLeftRoof: toPoints([up(along(west, south, 0.02), wall + 10), up(along(west, south, 0.2), wall + 10), { x: along(west, south, 0.11).x, y: along(west, south, 0.11).y - wall - 22 }]),
+    towerRightRoof: toPoints([up(along(south, east, 0.8), wall + 10), up(along(south, east, 0.98), wall + 10), { x: along(south, east, 0.89).x, y: along(south, east, 0.89).y - wall - 22 }]),
+    crate: toPoints(cratePoints),
     cratePoints,
   }
 })

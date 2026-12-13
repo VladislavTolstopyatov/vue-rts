@@ -19,6 +19,9 @@ export const worldToScreen = (x, y, gridSize) => ({
   y: ((x + y) / gridSize) * TILE_HEIGHT / 2,
 })
 
+// Точки экрана → строка для SVG-атрибута points
+export const toPoints = (points) => points.map(point => `${point.x},${point.y}`).join(' ')
+
 export const screenToWorld = (x, y, gridSize) => ({
   x: (x / TILE_WIDTH + y / TILE_HEIGHT) * gridSize,
   y: (y / TILE_HEIGHT - x / TILE_WIDTH) * gridSize,
@@ -36,10 +39,9 @@ export const getProjectedSize = (map) => ({
 })
 
 // Углы прямоугольника мира → точки ромба для <polygon points>
-export const toPolygonPoints = (corners, gridSize) => corners
-  .map(corner => worldToScreen(corner.x, corner.y, gridSize))
-  .map(point => `${point.x},${point.y}`)
-  .join(' ')
+export const toPolygonPoints = (corners, gridSize) => toPoints(
+  corners.map(corner => worldToScreen(corner.x, corner.y, gridSize)),
+)
 
 export const getMapOutline = (map) => toPolygonPoints([
   { x: -map.width / 2, y: -map.height / 2 },
