@@ -1,5 +1,7 @@
 // Объекты мира: юниты, здания и объекты ресурсов.
 // Характеристики объекта задаются его типом из UNIT_TYPES / BUILDING_TYPES / RESOURCE_TYPES.
+import { isWater } from './terrain.js'
+
 export const OBJECT_KINDS = {
   UNIT: 'unit',
   BUILDING: 'building',
@@ -267,8 +269,6 @@ export const circleOverlapsBuilding = (x, y, radius, building) => {
 
 // Задевает ли круг юнита в точке (x, y) квадратное основание здания
 const overlapsBuilding = (unit, x, y, building) => circleOverlapsBuilding(x, y, unit.type.radius, building)
-
-import { isWater } from './terrain.js'
 
 // Шаг между кольцами поиска места и число точек на кольце
 const SPAWN_GAP = 6

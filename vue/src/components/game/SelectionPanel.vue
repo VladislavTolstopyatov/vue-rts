@@ -41,7 +41,10 @@
         <b>{{ objects[0].type.name }}</b>
         <div v-if="nationName">{{ nationName }}</div>
         <div>Здоровье: {{ objects[0].health }} / {{ objects[0].type.maxHealth }}</div>
-        <div v-if="objects[0].type.spawns?.length" class="selection-panel__spawn">
+        <div
+          v-if="objects[0].type.spawns?.length && objects[0].group === PLAYER_NATION_ID"
+          class="selection-panel__spawn"
+        >
           <button
             v-for="key in objects[0].type.spawns"
             :key="key"
@@ -105,7 +108,11 @@
         </div>
 
         <!-- Кнопка самоуничтожения. Показывается только для юнитов. -->
-        <button v-if="objects[0].kind === 'unit'" class="btn-destroy" @click="handleSelfDestruct(objects[0].id)">
+        <button
+          v-if="objects[0].kind === 'unit' && objects[0].group === PLAYER_NATION_ID"
+          class="btn-destroy"
+          @click="handleSelfDestruct(objects[0].id)"
+        >
           Самоуничтожиться
         </button>
         <div v-if="objects[0].type.storesResources">
@@ -138,6 +145,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useStore } from 'vuex'
 import MarketPanel from './MarketPanel.vue'
 import { RESOURCE_TYPES, UNIT_TYPES, BUILDING_TYPES, isResource } from '@/game/objects.js'
 import { PLAYER_NATION_ID } from '@/game/nations.js'
@@ -147,6 +155,8 @@ const props = defineProps({
   nations: { type: Array, default: () => [] },
   gridSize: { type: Number, required: true },
 })
+
+const store = useStore()
 
 // Имя нации выбранного объекта
 const nationName = computed(() => {
@@ -163,9 +173,6 @@ const diplomacyAction = (nationId) => {
 }
 
 const emit = defineEmits(['spawn', 'start-build'])
-// Импортируем хранилище (Store), чтобы иметь доступ к экшенам игры
-import { useStore } from 'vuex'
-const store = useStore()
 
 // Здания, доступные для строительства: название и размер берутся из BUILDING_TYPES
 const BUILD_KEYS = ['HOUSE', 'TOWER', 'WAREHOUSE', 'MARKET']
@@ -183,7 +190,7 @@ const canBuy = (nationId, cost) => {
 // Формирование текстового описания стоимости
 const formatCost = (cost) => {
   return Object.entries(cost ?? {})
-    .filter(([key, amount]) => amount > 0)
+    .filter(([, amount]) => amount > 0)
     .map(([key, amount]) => `${RESOURCE_TYPES[key].material}: ${amount}`)
     .join(' · ')
 }

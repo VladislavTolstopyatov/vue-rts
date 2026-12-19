@@ -38,7 +38,7 @@ export const getMarketTrade = (state, { buildingId, from, to, amount }) => {
   const warehouses = getNationWarehouses(state.elements, market.group)
   const stock = warehouses.reduce((sum, warehouse) => sum + (warehouse.storedResources[from] ?? 0), 0)
   if (!warehouses.length || stock < amount) return null
-  const [warehouse] = warehouses.sort(
+  const [warehouse] = [...warehouses].sort(
     (a, b) => Math.hypot(a.x - market.x, a.y - market.y) - Math.hypot(b.x - market.x, b.y - market.y),
   )
   return { nationId: market.group, from, to, amount, received, warehouseId: warehouse.id }

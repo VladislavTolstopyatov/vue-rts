@@ -34,6 +34,7 @@ const MUTATIONS = {
   SET_EVENTS: 'SET_EVENTS',
   ADD_ELEMENT: 'ADD_ELEMENT',
   CREATE_PAID_ELEMENT: 'CREATE_PAID_ELEMENT',
+  DESTROY_ELEMENT: 'DESTROY_ELEMENT',
   SET_PAUSED: 'SET_PAUSED',
   SET_GAME_OVER: 'SET_GAME_OVER',
   SET_RELATION: 'SET_RELATION',
@@ -251,6 +252,13 @@ export default {
         state.elements.push(element)
         updateFog(state)
       }
+    },
+    // Самоуничтожение юнита игрока: игровой цикл удалит объект с health <= 0
+    [MUTATIONS.DESTROY_ELEMENT]: (state, id) => {
+      const element = state.elements.find(
+        (item) => item.id === id && item.kind === 'unit' && item.group === PLAYER_NATION_ID,
+      )
+      if (element) element.health = 0
     },
     [MUTATIONS.SET_PAUSED]: (state, paused) => {
       state.paused = paused
@@ -501,6 +509,8 @@ export default {
       if (store.state.gameOver) return
       const building = store.state.elements.find((element) => element.id === buildingId)
       if (!building || !isBuilding(building) || !building.type.spawns.includes(unitType)) return
+      // Создавать юнитов можно только в своих зданиях
+      if (building.group !== PLAYER_NATION_ID) return
       const type = UNIT_TYPES[unitType]
       if (!type) return
       // Проверка ресурсов нации, которой принадлежит здание
@@ -525,15 +535,10 @@ export default {
       if (store.state.paused || store.state.gameOver) return
       store.commit(MUTATIONS.TICK, delta)
     },
-    // Экшен для самоуничтожения юнита.
-    // Мы не удаляем объект из массива вручную, а просто обнуляем ему здоровье.
-    // Игровой цикл (мутация TICK) сам увидит, что health <= 0, и безопасно удалит его.
+    // Самоуничтожение юнита: мутация обнуляет здоровье, игровой цикл удалит объект
     destroyObject: (store, id) => {
       if (store.state.paused || store.state.gameOver) return
-      const element = store.state.elements.find((el) => el.id === id && el.kind === 'unit')
-      if (element) {
-        element.health = 0
-      }
+      store.commit(MUTATIONS.DESTROY_ELEMENT, id)
     },
   },
 }

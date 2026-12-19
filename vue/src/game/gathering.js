@@ -102,7 +102,6 @@ export const gatherFrame = (unit, source, event, time, buildings, map, statistic
     if (time === 0) return 0
 
     const spent = Math.min(time, gatherInterval - event.gatherTime)
-    time -= spent
     event.gatherTime += spent
 
     if (event.gatherTime >= gatherInterval - 1e-9) {
