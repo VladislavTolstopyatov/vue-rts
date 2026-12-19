@@ -33,8 +33,8 @@
 
     <section>
       <h2>Сохранённые игры</h2>
-      <ul v-if="saves.some((item) => !item.empty)" class="scenario-list">
-        <li v-for="item in saves" v-show="!item.empty" :key="item.slot">
+      <ul v-if="saves.some((item) => !item.empty && !item.corrupt)" class="scenario-list">
+        <li v-for="item in saves" v-show="!item.empty && !item.corrupt" :key="item.slot">
           <RouterLink :to="{ name: $routes.GAME, query: { load: item.slot } }">
             Слот {{ item.slot + 1 }}: {{ item.name }}
           </RouterLink>

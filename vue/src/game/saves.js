@@ -8,6 +8,7 @@ import {
   createBuilding,
   createResource,
   createResourceAmounts,
+  getGroupColor,
   getTypeKey,
   setNextElementId,
 } from './objects.js'
@@ -21,16 +22,95 @@ export const SLOT_COUNT = 5
 // 3 — месторождения с запасом и складами, груз и направление взгляда юнитов,
 //     туман войны и статистика игрового сеанса
 const SAVE_VERSION = 3
+// Более старые снимки не выбрасываем: недостающие поля дозаполняются при чтении
+const MIN_SAVE_VERSION = 1
 const STORAGE_PREFIX = 'rts:save:'
 
 const slotKey = (slot) => STORAGE_PREFIX + slot
 
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+const isValidMap = (map) =>
+  isObject(map) &&
+  Number.isFinite(map.width) &&
+  map.width > 0 &&
+  Number.isFinite(map.height) &&
+  map.height > 0 &&
+  Number.isFinite(map.gridSize) &&
+  map.gridSize > 0 &&
+  isObject(map.terrain) &&
+  Number.isInteger(map.terrain.cols) &&
+  map.terrain.cols > 0 &&
+  Number.isInteger(map.terrain.rows) &&
+  map.terrain.rows > 0 &&
+  typeof map.terrain.codes === 'string' &&
+  map.terrain.codes.length === map.terrain.cols * map.terrain.rows &&
+  /^[01]+$/.test(map.terrain.codes)
+
+// Проверка снимка: без обязательных полей загрузка не должна ронять страницу
+const isValidSnapshot = (snapshot) =>
+  isObject(snapshot) &&
+  Number.isInteger(snapshot.version) &&
+  snapshot.version >= MIN_SAVE_VERSION &&
+  isValidMap(snapshot.map) &&
+  Array.isArray(snapshot.elements)
+
+// Приведение старого или неполного снимка к текущему формату
+const normalizeSnapshot = (snapshot) => {
+  const elements = snapshot.elements.filter(isObject)
+  const nations =
+    Array.isArray(snapshot.nations) && snapshot.nations.length
+      ? snapshot.nations
+      : [...new Set(elements.map((row) => row.group).filter(Boolean))].map((id) => ({
+          id,
+          name: `Нация ${id}`,
+          color: getGroupColor(id),
+        }))
+  return {
+    ...snapshot,
+    version: SAVE_VERSION,
+    scenarioName: snapshot.scenarioName ?? 'Сохранённая игра',
+    startedGroups: snapshot.startedGroups ?? nations.length,
+    homeView: isObject(snapshot.homeView) ? snapshot.homeView : { x: 0, y: 0 },
+    resources: isObject(snapshot.resources) ? snapshot.resources : {},
+    fog: isObject(snapshot.fog) ? snapshot.fog : null,
+    selectedIds: Array.isArray(snapshot.selectedIds) ? snapshot.selectedIds : [],
+    paused: Boolean(snapshot.paused),
+    gameOver: snapshot.gameOver ?? null,
+    nations,
+    relations: isObject(snapshot.relations) ? snapshot.relations : {},
+    victory: isObject(snapshot.victory) ? snapshot.victory : { mode: 'destruction' },
+    gold: isObject(snapshot.gold) ? snapshot.gold : {},
+    statistics: isObject(snapshot.statistics) ? snapshot.statistics : null,
+    events: (Array.isArray(snapshot.events) ? snapshot.events : []).filter(isObject),
+    elements,
+  }
+}
+
+// Статус слота: пустой, валидный, старый (мигрируется), повреждённый или из будущей версии
 const readSlot = (slot) => {
+  let raw
   try {
-    const snapshot = JSON.parse(localStorage.getItem(slotKey(slot)))
-    return snapshot?.version === SAVE_VERSION ? snapshot : null
+    raw = localStorage.getItem(slotKey(slot))
   } catch {
-    return null
+    return { status: 'corrupt', snapshot: null }
+  }
+  if (!raw) return { status: 'empty', snapshot: null }
+  let snapshot
+  try {
+    snapshot = JSON.parse(raw)
+  } catch {
+    return { status: 'corrupt', snapshot: null }
+  }
+  if (!isObject(snapshot) || !Number.isInteger(snapshot.version) || snapshot.version < MIN_SAVE_VERSION) {
+    return { status: 'corrupt', snapshot: null }
+  }
+  if (snapshot.version > SAVE_VERSION) return { status: 'unsupported', snapshot: null, version: snapshot.version }
+  if (!isValidSnapshot(snapshot)) return { status: 'corrupt', snapshot: null }
+  return {
+    status: snapshot.version < SAVE_VERSION ? 'legacy' : 'ok',
+    snapshot: normalizeSnapshot(snapshot),
+    version: snapshot.version,
   }
 }
 
@@ -46,21 +126,27 @@ const writeSlot = (slot, snapshot) => {
 // Метаданные слотов для меню: сохранение читается целиком только при загрузке игры
 export const listSaves = () =>
   Array.from({ length: SLOT_COUNT }, (_, slot) => {
-    const snapshot = readSlot(slot)
-    if (!snapshot) return { slot, empty: true }
+    const { status, snapshot, version } = readSlot(slot)
+    if (status === 'empty') return { slot, empty: true }
+    if (!snapshot) return { slot, empty: false, corrupt: true, status, version }
     return {
       slot,
       name: snapshot.scenarioName,
       savedAt: snapshot.savedAt,
       mapLabel: `${Math.round(snapshot.map.width / snapshot.map.gridSize)}×${Math.round(snapshot.map.height / snapshot.map.gridSize)} секций`,
       groups: snapshot.startedGroups,
+      legacy: status === 'legacy',
+      version,
     }
   })
 
-export const loadGameSnapshot = (slot) => readSlot(slot)
+export const loadGameSnapshot = (slot) => readSlot(slot).snapshot
 
 // Дата сохранения для списков слотов (главная страница и меню сохранений)
-export const formatSaveDate = (iso) => new Date(iso).toLocaleString()
+export const formatSaveDate = (iso) => {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? 'дата неизвестна' : date.toLocaleString()
+}
 
 // Запись текущего состояния игры в слот
 export const saveGame = (slot, state) => {
