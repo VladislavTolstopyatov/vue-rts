@@ -1,68 +1,68 @@
 <template>
   <g>
     <polyline
-        v-if="marks.length"
-        :points="routePoints"
-        fill="none"
-        :stroke="routeColor"
-        stroke-width="1.5"
-        stroke-dasharray="5 4"
-        pointer-events="none"
+      v-if="marks.length"
+      :points="routePoints"
+      fill="none"
+      :stroke="routeColor"
+      stroke-width="1.5"
+      stroke-dasharray="5 4"
+      pointer-events="none"
     />
     <ellipse
-        v-for="(mark, index) in marks"
-        :key="mark.id"
-        :cx="mark.x"
-        :cy="mark.y"
-        rx="7"
-        ry="4"
-        fill="none"
-        :stroke="mark.attack ? ATTACK_COLOR : index === 0 ? '#ffe08a' : '#d7c48a'"
-        :stroke-width="index === 0 ? 2 : 1.5"
-        :stroke-dasharray="index === 0 ? null : '3 2'"
-        pointer-events="none"
+      v-for="(mark, index) in marks"
+      :key="mark.id"
+      :cx="mark.x"
+      :cy="mark.y"
+      rx="7"
+      ry="4"
+      fill="none"
+      :stroke="mark.attack ? ATTACK_COLOR : index === 0 ? '#ffe08a' : '#d7c48a'"
+      :stroke-width="index === 0 ? 2 : 1.5"
+      :stroke-dasharray="index === 0 ? null : '3 2'"
+      pointer-events="none"
     />
     <g
-        class="game-unit"
-        :data-element-id="unit.id"
-        :data-facing="UNIT_DIRECTIONS[facing]"
-        :transform="`translate(${position.x} ${position.y})`"
-        role="button"
-        :aria-label="unit.type.name"
-        :aria-pressed="selected"
-        tabindex="0"
-        @click.stop="emit('select', $event)"
-        @keydown.enter.stop.prevent="emit('select')"
-        @keydown.space.stop.prevent="emit('select')"
+      class="game-unit"
+      :data-element-id="unit.id"
+      :data-facing="UNIT_DIRECTIONS[facing]"
+      :transform="`translate(${position.x} ${position.y})`"
+      role="button"
+      :aria-label="unit.type.name"
+      :aria-pressed="selected"
+      tabindex="0"
+      @click.stop="emit('select', $event)"
+      @keydown.enter.stop.prevent="emit('select')"
+      @keydown.space.stop.prevent="emit('select')"
     >
       <ellipse
-          v-if="selected"
-          :rx="unit.type.radius * 1.8"
-          :ry="unit.type.radius * 0.9"
-          fill="none"
-          stroke="#ffe08a"
-          stroke-width="2"
+        v-if="selected"
+        :rx="unit.type.radius * 1.8"
+        :ry="unit.type.radius * 0.9"
+        fill="none"
+        stroke="#ffe08a"
+        stroke-width="2"
       />
       <g v-for="side in body.sides" :key="side.name">
         <polygon
-            :points="side.outline"
-            :fill="body.material"
-            :style="{ filter: `brightness(${side.shade})` }"
-            stroke="#18211c"
+          :points="side.outline"
+          :fill="body.material"
+          :style="{ filter: `brightness(${side.shade})` }"
+          stroke="#18211c"
         />
         <polygon
-            :points="side.detail"
-            fill="#212829"
-            :stroke="side.name === 'back' ? groupColor : '#151a18'"
-            stroke-width="1"
+          :points="side.detail"
+          fill="#212829"
+          :stroke="side.name === 'back' ? groupColor : '#151a18'"
+          stroke-width="1"
         />
       </g>
       <polygon :points="body.top" :fill="groupColor" stroke="#18211c" stroke-width="1.5" />
       <polygon :points="body.arrow" fill="#f3e7ca" stroke="#263029" stroke-width="0.6" />
       <g
-          :transform="`translate(0 ${-body.height * 0.55}) scale(${unit.type.radius / 10})`"
-          stroke="#191d19"
-          stroke-linejoin="round"
+        :transform="`translate(0 ${-body.height * 0.55}) scale(${unit.type.radius / 10})`"
+        stroke="#191d19"
+        stroke-linejoin="round"
       >
         <g v-if="unit.type.appearance === 'villager'">
           <path d="M 10,10 L 17,-11" stroke="#3a271b" stroke-width="2.5" />
@@ -90,15 +90,20 @@
           <path d="M 14,-2 L 20,-1" stroke="#c8e3e7" stroke-width="1.4" />
         </g>
       </g>
-      <HealthBar :health="unit.health" :max-health="unit.type.maxHealth" :y="-body.height - unit.type.radius * 1.8" :width="24" />
+      <HealthBar
+        :health="unit.health"
+        :max-health="unit.type.maxHealth"
+        :y="-body.height - unit.type.radius * 1.8"
+        :width="24"
+      />
       <!-- Груз носильщика: заполняется при добыче и виден полным — по нему видно, что юнит несёт ресурсы -->
       <HealthBar
-          v-if="unit.type.carryCapacity && unit.cargo > 0"
-          :health="unit.cargo"
-          :max-health="unit.type.carryCapacity"
-          :y="-body.height - unit.type.radius * 1.8 - 8"
-          :width="18"
-          show-when-full
+        v-if="unit.type.carryCapacity && unit.cargo > 0"
+        :health="unit.cargo"
+        :max-health="unit.type.carryCapacity"
+        :y="-body.height - unit.type.radius * 1.8 - 8"
+        :width="18"
+        show-when-full
       />
     </g>
   </g>
@@ -125,18 +130,25 @@ const body = computed(() => getUnitView(facing.value, props.unit.type, props.gri
 const groupColor = computed(() => getGroupColor(props.unit.group))
 // Линия к цели атаки красная, линия движения — жёлтая
 const ATTACK_COLOR = '#ff6b5a'
-const routeColor = computed(() => props.waypoints[0]?.attack ? ATTACK_COLOR : '#ffe08a')
-const marks = computed(() => props.waypoints.map(point => ({
-  id: point.id,
-  attack: point.attack,
-  ...worldToScreen(point.x, point.y, props.gridSize),
-})))
+const routeColor = computed(() => (props.waypoints[0]?.attack ? ATTACK_COLOR : '#ffe08a'))
+const marks = computed(() =>
+  props.waypoints.map((point) => ({
+    id: point.id,
+    attack: point.attack,
+    ...worldToScreen(point.x, point.y, props.gridSize),
+  })),
+)
 // Линия маршрута проходит через все точки обхода каждого события
-const routePoints = computed(() => [position.value, ...props.waypoints
-  .flatMap(event => (event.path?.length ? event.path : [event])
-    .map(point => worldToScreen(point.x, point.y, props.gridSize)))]
-  .map(point => `${point.x},${point.y}`)
-  .join(' '))
+const routePoints = computed(() =>
+  [
+    position.value,
+    ...props.waypoints.flatMap((event) =>
+      (event.path?.length ? event.path : [event]).map((point) => worldToScreen(point.x, point.y, props.gridSize)),
+    ),
+  ]
+    .map((point) => `${point.x},${point.y}`)
+    .join(' '),
+)
 </script>
 
 <style scoped lang="scss">

@@ -8,10 +8,7 @@ const CAMERA_SPEED = 600
 const EDGE_SIZE = 16
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 2
-const CAMERA_KEYS = [
-  'KeyW', 'KeyA', 'KeyS', 'KeyD',
-  'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
-]
+const CAMERA_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
 
 // projectedSize — вычисляемое { width, height } ромба карты на экране
 export const useCamera = (projectedSize) => {
@@ -65,10 +62,12 @@ export const useCamera = (projectedSize) => {
   // mouse — локальные координаты курсора { x, y, width, height } или null (курсор вне карты).
   // edgeScroll разрешён, пока не выделывается рамка и не тащится камера.
   const update = (delta, mouse, edgeScroll = true) => {
-    let dx = Number(pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight'))
-        - Number(pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft'))
-    let dy = Number(pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown'))
-        - Number(pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp'))
+    let dx =
+      Number(pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight')) -
+      Number(pressedKeys.has('KeyA') || pressedKeys.has('ArrowLeft'))
+    let dy =
+      Number(pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown')) -
+      Number(pressedKeys.has('KeyW') || pressedKeys.has('ArrowUp'))
     const point = edgeScroll ? mouse : null
     if (point) {
       dx += Number(point.x > point.width - EDGE_SIZE) - Number(point.x < EDGE_SIZE)
@@ -77,9 +76,22 @@ export const useCamera = (projectedSize) => {
     const directionX = Math.sign(dx)
     const directionY = Math.sign(dy)
     // Скорость прокрутки на экране не зависит от масштаба
-    const distance = CAMERA_SPEED * delta / zoom.value / (Math.hypot(directionX, directionY) || 1)
+    const distance = (CAMERA_SPEED * delta) / zoom.value / (Math.hypot(directionX, directionY) || 1)
     moveCamera(directionX * distance, directionY * distance)
   }
 
-  return { cameraX, cameraY, zoom, viewBox, moveCamera, dragBy, zoomBy, setView, onKeyDown, onKeyUp, clearInput, update }
+  return {
+    cameraX,
+    cameraY,
+    zoom,
+    viewBox,
+    moveCamera,
+    dragBy,
+    zoomBy,
+    setView,
+    onKeyDown,
+    onKeyUp,
+    clearInput,
+    update,
+  }
 }

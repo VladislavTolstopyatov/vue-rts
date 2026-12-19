@@ -81,5 +81,5 @@ export const encodeTerrain = (terrain) => terrain.cells.join('')
 export const decodeTerrain = (codes, cols, rows) => ({
   cols,
   rows,
-  cells: codes.split('').map(code => Number(code)),
+  cells: codes.split('').map((code) => Number(code)),
 })

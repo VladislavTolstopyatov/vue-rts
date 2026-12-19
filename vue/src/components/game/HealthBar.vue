@@ -1,7 +1,7 @@
 <template>
   <g v-if="showWhenFull || health < maxHealth" pointer-events="none">
     <rect :x="-width / 2" :y="y" :width="width" height="4" fill="#1b2719" />
-    <rect :x="-width / 2" :y="y" :width="width * health / maxHealth" height="4" :fill="color" />
+    <rect :x="-width / 2" :y="y" :width="(width * health) / maxHealth" height="4" :fill="color" />
   </g>
 </template>
 

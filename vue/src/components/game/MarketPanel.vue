@@ -1,7 +1,17 @@
 <template>
   <form class="market-panel" @submit.prevent="trade">
-    <label>Отдать <select v-model="from"><option v-for="key in MARKET_RESOURCES" :key="key" :value="key">{{ RESOURCE_TYPES[key].material }}</option></select></label>
-    <label>Получить <select v-model="to"><option v-for="key in MARKET_RESOURCES" :key="key" :value="key">{{ RESOURCE_TYPES[key].material }}</option></select></label>
+    <label
+      >Отдать
+      <select v-model="from">
+        <option v-for="key in MARKET_RESOURCES" :key="key" :value="key">{{ RESOURCE_TYPES[key].material }}</option>
+      </select></label
+    >
+    <label
+      >Получить
+      <select v-model="to">
+        <option v-for="key in MARKET_RESOURCES" :key="key" :value="key">{{ RESOURCE_TYPES[key].material }}</option>
+      </select></label
+    >
     <label>Количество <input v-model.number="amount" type="number" min="10" step="10" required /></label>
     <button type="submit" :disabled="!allowed">Обменять</button>
     <div>Комиссия: {{ MARKET_COMMISSION }}% · Доступно: {{ balance[from] ?? 0 }} · Получишь: {{ received }}</div>
@@ -27,7 +37,9 @@ const balance = computed(() => store.getters['game/getNationResources'](PLAYER_N
 const request = computed(() => ({ buildingId: props.buildingId, from: from.value, to: to.value, amount: amount.value }))
 const received = computed(() => getExchangeQuote(from.value, to.value, amount.value))
 const allowed = computed(() => Boolean(getMarketTrade(store.state.game, request.value)))
-watch([from, to, amount], () => { message.value = '' })
+watch([from, to, amount], () => {
+  message.value = ''
+})
 const trade = async () => {
   if (!allowed.value) return
   const success = await store.dispatch('game/tradeResources', request.value)
@@ -36,9 +48,28 @@ const trade = async () => {
 </script>
 
 <style scoped>
-.market-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
-.market-panel input { width: 75px; }
-.market-panel select, .market-panel input, .market-panel button { background: #243421; color: #f0f4e7; border: 1px solid #66805b; padding: 3px; }
-.market-panel button:disabled { opacity: .5; }
-.market-panel div { flex-basis: 100%; }
+.market-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.market-panel input {
+  width: 75px;
+}
+.market-panel select,
+.market-panel input,
+.market-panel button {
+  background: #243421;
+  color: #f0f4e7;
+  border: 1px solid #66805b;
+  padding: 3px;
+}
+.market-panel button:disabled {
+  opacity: 0.5;
+}
+.market-panel div {
+  flex-basis: 100%;
+}
 </style>

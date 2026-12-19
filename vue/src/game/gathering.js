@@ -13,12 +13,15 @@ const findRoute = (unit, target, buildings, map) => {
     { x: target.x, y: target.y - offset },
     { x: target.x, y: target.y + offset },
   ]
-  const distance = point => Math.hypot(point.x - unit.x, point.y - unit.y)
+  const distance = (point) => Math.hypot(point.x - unit.x, point.y - unit.y)
   for (const point of points.sort((a, b) => distance(a) - distance(b))) {
     if (Math.abs(point.x) > map.width / 2 || Math.abs(point.y) > map.height / 2) continue
     const path = [...findPath(unit, point, buildings, map), { x: point.x, y: point.y }]
-    if (isPathClearAhead(unit, path[0], unit, buildings, map)
-      && path.slice(1).every((waypoint, index) => isPathClear(path[index], waypoint, unit, buildings, map))) return path
+    if (
+      isPathClearAhead(unit, path[0], unit, buildings, map) &&
+      path.slice(1).every((waypoint, index) => isPathClear(path[index], waypoint, unit, buildings, map))
+    )
+      return path
   }
   return null
 }
@@ -63,13 +66,7 @@ const approach = (unit, target, event, time, buildings, map) => {
 
 // null завершает приказ, число — остаток времени после завершения или 0 до следующего кадра.
 export const gatherFrame = (unit, source, event, time, buildings, map, statistics) => {
-  const {
-    canGather,
-    carryCapacity: capacity,
-    gatherInterval,
-    gatherAmount,
-    gatherResources
-  } = unit.type
+  const { canGather, carryCapacity: capacity, gatherInterval, gatherAmount, gatherResources } = unit.type
 
   if (!canGather || !capacity) return null
 
@@ -81,23 +78,19 @@ export const gatherFrame = (unit, source, event, time, buildings, map, statistic
     const cargoTypeChanged = unit.cargo > 0 && unit.cargoType !== source?.resourceType
     if (unit.cargo >= capacity || !source?.stock || event.warehouseId || cargoTypeChanged) {
       if (!unit.cargo) return time
-      const warehouses = buildings.filter(building =>
-        building.type.storesResources && building.group === unit.group && building.health > 0)
-      const warehouse = warehouses.find(building => building.id === event.warehouseId)
-        ?? warehouses.sort((a, b) => Math.hypot(a.x - unit.x, a.y - unit.y)
-          - Math.hypot(b.x - unit.x, b.y - unit.y))[0]
+      const warehouses = buildings.filter(
+        (building) => building.type.storesResources && building.group === unit.group && building.health > 0,
+      )
+      const warehouse =
+        warehouses.find((building) => building.id === event.warehouseId) ??
+        warehouses.sort((a, b) => Math.hypot(a.x - unit.x, a.y - unit.y) - Math.hypot(b.x - unit.x, b.y - unit.y))[0]
       if (!warehouse) return 0
       event.warehouseId = warehouse.id
       time = approach(unit, warehouse, event, time, buildings, map)
       if (time === 0) return 0
       warehouse.storedResources[unit.cargoType] += unit.cargo
       // Учитываем доставленные ресурсы в статистике нации
-      recordGatheredResource(
-        statistics,
-        unit.group,
-        unit.cargoType,
-        unit.cargo
-      )
+      recordGatheredResource(statistics, unit.group, unit.cargoType, unit.cargo)
       unit.cargo = 0
       unit.cargoType = null
       event.warehouseId = null
@@ -114,11 +107,7 @@ export const gatherFrame = (unit, source, event, time, buildings, map, statistic
 
     if (event.gatherTime >= gatherInterval - 1e-9) {
       // Учитываем остаток ресурса и свободное место в грузе
-      const amount = Math.min(
-        gatherAmount,
-        source.stock,
-        capacity - unit.cargo
-      )
+      const amount = Math.min(gatherAmount, source.stock, capacity - unit.cargo)
 
       source.stock -= amount
       unit.cargoType = source.resourceType

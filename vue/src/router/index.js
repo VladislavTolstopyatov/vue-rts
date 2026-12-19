@@ -14,17 +14,17 @@ const routes = [
   {
     name: ROUTES.INDEX,
     path: '/',
-    component: IndexPage
+    component: IndexPage,
   },
   {
     name: ROUTES.GAME,
     path: '/game',
-    component: GamePage
+    component: GamePage,
   },
   {
     name: ROUTES.EDITOR,
     path: '/editor',
-    component: EditorPage
+    component: EditorPage,
   },
 ]
 

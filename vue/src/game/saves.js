@@ -44,17 +44,18 @@ const writeSlot = (slot, snapshot) => {
 }
 
 // Метаданные слотов для меню: сохранение читается целиком только при загрузке игры
-export const listSaves = () => Array.from({ length: SLOT_COUNT }, (_, slot) => {
-  const snapshot = readSlot(slot)
-  if (!snapshot) return { slot, empty: true }
-  return {
-    slot,
-    name: snapshot.scenarioName,
-    savedAt: snapshot.savedAt,
-    mapLabel: `${Math.round(snapshot.map.width / snapshot.map.gridSize)}×${Math.round(snapshot.map.height / snapshot.map.gridSize)} секций`,
-    groups: snapshot.startedGroups,
-  }
-})
+export const listSaves = () =>
+  Array.from({ length: SLOT_COUNT }, (_, slot) => {
+    const snapshot = readSlot(slot)
+    if (!snapshot) return { slot, empty: true }
+    return {
+      slot,
+      name: snapshot.scenarioName,
+      savedAt: snapshot.savedAt,
+      mapLabel: `${Math.round(snapshot.map.width / snapshot.map.gridSize)}×${Math.round(snapshot.map.height / snapshot.map.gridSize)} секций`,
+      groups: snapshot.startedGroups,
+    }
+  })
 
 export const loadGameSnapshot = (slot) => readSlot(slot)
 
@@ -101,11 +102,12 @@ const normalizeAmounts = (amounts = {}) => ({ ...createResourceAmounts(), ...amo
 const restoreElement = (row) => {
   const type = TYPE_TABLES[row.kind]?.[row.typeKey]
   if (!type) return null
-  const element = row.kind === 'unit'
-    ? createUnit(type, row.x, row.y, row.group)
-    : row.kind === 'building'
-      ? createBuilding(type, row.x, row.y, row.group)
-      : createResource(row.typeKey, row.x, row.y, row.stock)
+  const element =
+    row.kind === 'unit'
+      ? createUnit(type, row.x, row.y, row.group)
+      : row.kind === 'building'
+        ? createBuilding(type, row.x, row.y, row.group)
+        : createResource(row.typeKey, row.x, row.y, row.stock)
   return {
     ...element,
     id: row.id,
@@ -118,9 +120,8 @@ const restoreElement = (row) => {
 }
 
 // Ресурсы групп из снимка: недостающие ключи дозаполняются нулями
-const normalizeResources = (resources = {}) => Object.fromEntries(
-  Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]),
-)
+const normalizeResources = (resources = {}) =>
+  Object.fromEntries(Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]))
 
 export const serializeGame = (state) => ({
   version: SAVE_VERSION,
@@ -152,12 +153,15 @@ export const serializeGame = (state) => ({
   },
   elements: state.elements.map(serializeElement),
   // События — простые объекты с координатами и путями обхода, сериализуются как есть
-  events: state.events.map(event => ({ ...event })),
+  events: state.events.map((event) => ({ ...event })),
 })
 
 export const deserializeGame = (snapshot) => {
   const elements = snapshot.elements.map(restoreElement).filter(Boolean)
-  const events = snapshot.events.map(event => ({ ...event, path: event.path?.map(point => ({ ...point })) ?? null }))
+  const events = snapshot.events.map((event) => ({
+    ...event,
+    path: event.path?.map((point) => ({ ...point })) ?? null,
+  }))
   const map = {
     width: snapshot.map.width,
     height: snapshot.map.height,
@@ -165,7 +169,12 @@ export const deserializeGame = (snapshot) => {
     terrain: decodeTerrain(snapshot.map.terrain.codes, snapshot.map.terrain.cols, snapshot.map.terrain.rows),
   }
   // Счётчики id продолжаются с максимумов: новые объекты и события не переиспользуют старые id
-  setNextElementId([...elements, ...Object.values(snapshot.fog?.buildings ?? {})].reduce((max, element) => Math.max(max, element.id), 0) + 1)
+  setNextElementId(
+    [...elements, ...Object.values(snapshot.fog?.buildings ?? {})].reduce(
+      (max, element) => Math.max(max, element.id),
+      0,
+    ) + 1,
+  )
   setNextEventIds(
     events.reduce((max, event) => Math.max(max, event.id), 0) + 1,
     events.reduce((max, event) => Math.max(max, event.linkId), 0) + 1,

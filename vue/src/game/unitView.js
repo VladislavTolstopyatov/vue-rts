@@ -4,10 +4,47 @@ import { worldToScreen, toPoints } from './map.js'
 export const UNIT_DIRECTIONS = ['ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ', 'С', 'СВ', 'В']
 
 const SIDES = [
-  { name: 'front', shade: 1.08, mark: [[0.14, 0.78], [0.5, 0.64], [0.86, 0.78], [0.76, 0.47], [0.24, 0.47]] },
-  { name: 'right', shade: 0.82, mark: [[0.33, 0.81], [0.55, 0.81], [0.7, 0.24], [0.48, 0.24]] },
-  { name: 'back', shade: 0.65, mark: [[0.22, 0.67], [0.78, 0.67], [0.78, 0.23], [0.22, 0.23]] },
-  { name: 'left', shade: 0.92, mark: [[0.45, 0.81], [0.67, 0.81], [0.52, 0.24], [0.3, 0.24]] },
+  {
+    name: 'front',
+    shade: 1.08,
+    mark: [
+      [0.14, 0.78],
+      [0.5, 0.64],
+      [0.86, 0.78],
+      [0.76, 0.47],
+      [0.24, 0.47],
+    ],
+  },
+  {
+    name: 'right',
+    shade: 0.82,
+    mark: [
+      [0.33, 0.81],
+      [0.55, 0.81],
+      [0.7, 0.24],
+      [0.48, 0.24],
+    ],
+  },
+  {
+    name: 'back',
+    shade: 0.65,
+    mark: [
+      [0.22, 0.67],
+      [0.78, 0.67],
+      [0.78, 0.23],
+      [0.22, 0.23],
+    ],
+  },
+  {
+    name: 'left',
+    shade: 0.92,
+    mark: [
+      [0.45, 0.81],
+      [0.67, 0.81],
+      [0.52, 0.24],
+      [0.3, 0.24],
+    ],
+  },
 ]
 
 // Размеры силуэта заданы относительно радиуса юнита и влияют только на отрисовку.
@@ -21,7 +58,7 @@ const PROFILES = {
 export const getUnitView = (facing, type, gridSize) => {
   const { radius, appearance } = type
   const profile = PROFILES[appearance] ?? PROFILES.villager
-  const angle = facing * Math.PI / 4
+  const angle = (facing * Math.PI) / 4
   const cos = Math.cos(angle)
   const sin = Math.sin(angle)
   const height = radius * profile.height
@@ -31,12 +68,7 @@ export const getUnitView = (facing, type, gridSize) => {
     const point = worldToScreen(x * cos - y * sin, x * sin + y * cos, gridSize)
     return { x: point.x, y: point.y - z }
   }
-  const base = [
-    project(length, -width),
-    project(length, width),
-    project(-length, width),
-    project(-length, -width),
-  ]
+  const base = [project(length, -width), project(length, width), project(-length, width), project(-length, -width)]
   const top = base.map(({ x, y }) => ({ x, y: y - height }))
 
   const sides = SIDES.flatMap((side, index) => {
@@ -46,11 +78,13 @@ export const getUnitView = (facing, type, gridSize) => {
     // У видимой грани ребро идёт справа налево при обходе основания.
     if (a.x - b.x < 1e-6) return []
     const at = (u, v) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - height * v })
-    return [{
-      ...side,
-      outline: toPoints([a, b, top[next], top[index]]),
-      detail: toPoints(side.mark.map(([u, v]) => at(u, v))),
-    }]
+    return [
+      {
+        ...side,
+        outline: toPoints([a, b, top[next], top[index]]),
+        detail: toPoints(side.mark.map(([u, v]) => at(u, v))),
+      },
+    ]
   })
 
   return {

@@ -5,9 +5,14 @@
         <div>Ничего не выбрано</div>
         <div class="selection-panel__build">
           <span>Строительство:</span>
-          <button v-for="option in buildOptions" :key="option.key" type="button"
-            :disabled="!canBuy(PLAYER_NATION_ID, BUILDING_TYPES[option.key].cost)" @mousedown.prevent
-            @click="emit('start-build', option.key)">
+          <button
+            v-for="option in buildOptions"
+            :key="option.key"
+            type="button"
+            :disabled="!canBuy(PLAYER_NATION_ID, BUILDING_TYPES[option.key].cost)"
+            @mousedown.prevent
+            @click="emit('start-build', option.key)"
+          >
             <span>{{ option.label }}</span>
             <span class="purchase-cost">
               {{ formatCost(BUILDING_TYPES[option.key].cost) }}
@@ -37,11 +42,19 @@
         <div v-if="nationName">{{ nationName }}</div>
         <div>Здоровье: {{ objects[0].health }} / {{ objects[0].type.maxHealth }}</div>
         <div v-if="objects[0].type.spawns?.length" class="selection-panel__spawn">
-          <button v-for="key in objects[0].type.spawns" :key="key" type="button"
-            :disabled="!canBuy(objects[0].group, UNIT_TYPES[key].cost)" @mousedown.prevent @click="emit('spawn', {
-              buildingId: objects[0].id,
-              unitType: key
-            })">
+          <button
+            v-for="key in objects[0].type.spawns"
+            :key="key"
+            type="button"
+            :disabled="!canBuy(objects[0].group, UNIT_TYPES[key].cost)"
+            @mousedown.prevent
+            @click="
+              emit('spawn', {
+                buildingId: objects[0].id,
+                unitType: key,
+              })
+            "
+          >
             <span>{{ UNIT_TYPES[key].name }}</span>
             <span class="purchase-cost">
               {{ formatCost(UNIT_TYPES[key].cost) }}
@@ -55,15 +68,11 @@
 
         <!-- Характеристики персонажа-добытчика -->
         <template v-if="objects[0].type.canGather">
-          <div>
-            Вместимость: {{ objects[0].type.carryCapacity }} ед.
-          </div>
+          <div>Вместимость: {{ objects[0].type.carryCapacity }} ед.</div>
 
           <div>
             Груз: {{ objects[0].cargo }} / {{ objects[0].type.carryCapacity }}
-            <span v-if="objects[0].cargoType">
-              ({{ RESOURCE_TYPES[objects[0].cargoType].material }})
-            </span>
+            <span v-if="objects[0].cargoType"> ({{ RESOURCE_TYPES[objects[0].cargoType].material }}) </span>
           </div>
 
           <div>
@@ -73,29 +82,22 @@
 
           <div>
             Ресурсы:
-            {{objects[0].type.gatherResources
-              .map(key => RESOURCE_TYPES[key].material.toLowerCase())
-              .join(', ')}}
+            {{ objects[0].type.gatherResources.map((key) => RESOURCE_TYPES[key].material.toLowerCase()).join(', ') }}
           </div>
         </template>
 
         <!-- Скорость передвижения остальных персонажей -->
-        <div v-if="objects[0].type.speed && !objects[0].type.canGather">
-          Скорость: {{ objects[0].type.speed }}
-        </div>
+        <div v-if="objects[0].type.speed && !objects[0].type.canGather">Скорость: {{ objects[0].type.speed }}</div>
 
         <!-- Характеристики атаки -->
         <div v-if="objects[0].type.attack">
           {{ objects[0].type.attack.mode === 'ranged' ? 'Дальний бой' : 'Ближний бой' }}:
-          {{ objects[0].type.attack.damage }} урона раз в
-          {{ objects[0].type.attack.interval }} с
-          · Дальность: {{ objects[0].type.attack.range }}
+          {{ objects[0].type.attack.damage }} урона раз в {{ objects[0].type.attack.interval }} с · Дальность:
+          {{ objects[0].type.attack.range }}
         </div>
 
         <!-- Сила персонажа -->
-        <div v-if="objects[0].kind === 'unit'">
-          Сила: {{ objects[0].type.strength }}
-        </div>
+        <div v-if="objects[0].kind === 'unit'">Сила: {{ objects[0].type.strength }}</div>
 
         <!-- Координаты остальных объектов -->
         <div v-if="!objects[0].type.canGather">
@@ -112,7 +114,11 @@
             {{ RESOURCE_TYPES[key].material }}: {{ amount }} ед.
           </div>
         </div>
-        <MarketPanel v-if="objects[0].type.tradesResources && objects[0].group === PLAYER_NATION_ID" :key="objects[0].id" :building-id="objects[0].id" />
+        <MarketPanel
+          v-if="objects[0].type.tradesResources && objects[0].group === PLAYER_NATION_ID"
+          :key="objects[0].id"
+          :building-id="objects[0].id"
+        />
       </template>
       <template v-else>
         <b>Выбрано: {{ objects.length }}</b>
@@ -120,11 +126,11 @@
       </template>
     </div>
     <div class="selection-panel__hint">
-      ЛКМ — выбрать, Shift+ЛКМ — добавить/убрать из выбора<br>
-      Рамка — выбрать группу, Shift+рамка — добавить группу к выбору<br>
-      ПКМ — идти (всем выбранным), ПКМ по чужой группе — атаковать, Shift+ПКМ — в очередь, Esc — снять выбор<br>
-      ПКМ по источнику ресурса выбранным крестьянином — начать добычу<br>
-      Пробел — пауза. Камера: WASD / стрелки / курсор у края / зажатое колесо, масштаб — колесо мыши<br>
+      ЛКМ — выбрать, Shift+ЛКМ — добавить/убрать из выбора<br />
+      Рамка — выбрать группу, Shift+рамка — добавить группу к выбору<br />
+      ПКМ — идти (всем выбранным), ПКМ по чужой группе — атаковать, Shift+ПКМ — в очередь, Esc — снять выбор<br />
+      ПКМ по источнику ресурса выбранным крестьянином — начать добычу<br />
+      Пробел — пауза. Камера: WASD / стрелки / курсор у края / зажатое колесо, масштаб — колесо мыши<br />
       <RouterLink :to="{ name: $routes.INDEX }">В меню</RouterLink>
     </div>
   </div>
@@ -144,19 +150,16 @@ const props = defineProps({
 
 // Имя нации выбранного объекта
 const nationName = computed(() => {
-  const nation = props.nations.find(nation => nation.id === props.objects[0]?.group)
+  const nation = props.nations.find((nation) => nation.id === props.objects[0]?.group)
   return nation ? nation.name : null
 })
 
 // Дипломатия: все нации, кроме нации игрока, их отношения и действия политики
-const otherNations = computed(() => props.nations.filter(nation => nation.id !== PLAYER_NATION_ID))
+const otherNations = computed(() => props.nations.filter((nation) => nation.id !== PLAYER_NATION_ID))
 const relationWith = (nationId) => store.getters['game/getRelation'](PLAYER_NATION_ID, nationId)
-const relationLabel = (nationId) => relationWith(nationId) === 'ally' ? 'Союзник' : 'Враг'
+const relationLabel = (nationId) => (relationWith(nationId) === 'ally' ? 'Союзник' : 'Враг')
 const diplomacyAction = (nationId) => {
-  store.dispatch(
-    relationWith(nationId) === 'ally' ? 'game/declareEnemy' : 'game/proposeAlliance',
-    nationId,
-  )
+  store.dispatch(relationWith(nationId) === 'ally' ? 'game/declareEnemy' : 'game/proposeAlliance', nationId)
 }
 
 const emit = defineEmits(['spawn', 'start-build'])
@@ -166,7 +169,7 @@ const store = useStore()
 
 // Здания, доступные для строительства: название и размер берутся из BUILDING_TYPES
 const BUILD_KEYS = ['HOUSE', 'TOWER', 'WAREHOUSE', 'MARKET']
-const buildOptions = BUILD_KEYS.map(key => {
+const buildOptions = BUILD_KEYS.map((key) => {
   const type = BUILDING_TYPES[key]
   const sections = type.size / props.gridSize
   return { key, label: `${type.name} (${sections}×${sections})` }
@@ -181,15 +184,12 @@ const canBuy = (nationId, cost) => {
 const formatCost = (cost) => {
   return Object.entries(cost ?? {})
     .filter(([key, amount]) => amount > 0)
-    .map(([key, amount]) =>
-      `${RESOURCE_TYPES[key].material}: ${amount}`
-    )
+    .map(([key, amount]) => `${RESOURCE_TYPES[key].material}: ${amount}`)
     .join(' · ')
 }
 // Определение недостающих ресурсов
 const missingResources = (nationId, cost) => {
-  const resources =
-    store.getters['game/getNationResources'](nationId)
+  const resources = store.getters['game/getNationResources'](nationId)
 
   return Object.entries(cost ?? {})
     .filter(([key, amount]) => amount > (resources[key] ?? 0))
@@ -208,10 +208,12 @@ const handleSelfDestruct = (unitId) => {
   }
 }
 
-const counts = computed(() => props.objects.reduce((result, object) => {
-  result[object.type.name] = (result[object.type.name] || 0) + 1
-  return result
-}, {}))
+const counts = computed(() =>
+  props.objects.reduce((result, object) => {
+    result[object.type.name] = (result[object.type.name] || 0) + 1
+    return result
+  }, {}),
+)
 </script>
 
 <style scoped lang="scss">

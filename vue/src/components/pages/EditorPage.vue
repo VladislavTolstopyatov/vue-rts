@@ -1,40 +1,40 @@
 <template>
   <div class="editor-page">
     <EditorToolbar
-        v-model:name="name"
-        v-model:size="sizeInput"
-        v-model:tool="tool"
-        v-model:resource-stock="resourceStock"
-        :grid-size="GRID_SIZE"
-        :min-sections="MIN_SECTIONS"
-        :max-sections="MAX_SECTIONS"
-        :groups="groups"
-        :resources="resources"
-        :nation-names="nationNames"
-        :victory="victory"
-        :relations="relations"
-        @resource-change="onResourceChange"
-        @nation-name="onNationName"
-        @victory-mode="onVictoryMode"
-        @victory-goal="onVictoryGoal"
-        @relation-change="onRelationChange"
-        @apply-size="applySize"
-        @save="saveScenario"
-        @run="runScenario"
-        @clear="clearObjects"
+      v-model:name="name"
+      v-model:size="sizeInput"
+      v-model:tool="tool"
+      v-model:resource-stock="resourceStock"
+      :grid-size="GRID_SIZE"
+      :min-sections="MIN_SECTIONS"
+      :max-sections="MAX_SECTIONS"
+      :groups="groups"
+      :resources="resources"
+      :nation-names="nationNames"
+      :victory="victory"
+      :relations="relations"
+      @resource-change="onResourceChange"
+      @nation-name="onNationName"
+      @victory-mode="onVictoryMode"
+      @victory-goal="onVictoryGoal"
+      @relation-change="onRelationChange"
+      @apply-size="applySize"
+      @save="saveScenario"
+      @run="runScenario"
+      @clear="clearObjects"
     />
     <div class="editor-page__field">
       <EditorMap
-          :map="map"
-          :objects="objects"
-          :tool="tool"
-          @paint="paintTerrain"
-          @place="placeObject"
-          @erase="eraseObject"
-          @cancel="resetTool"
+        :map="map"
+        :objects="objects"
+        :tool="tool"
+        @paint="paintTerrain"
+        @place="placeObject"
+        @erase="eraseObject"
+        @cancel="resetTool"
       />
       <div class="editor-page__hint">
-        ЛКМ — применить инструмент, зажатая ЛКМ — красить/стирать, ПКМ — удалить объект<br>
+        ЛКМ — применить инструмент, зажатая ЛКМ — красить/стирать, ПКМ — удалить объект<br />
         Камера: WASD / стрелки / курсор у края / зажатое колесо, масштаб — колесо мыши
       </div>
       <div v-if="message" class="editor-page__message">{{ message }}</div>
@@ -47,7 +47,16 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ROUTES } from '@/router/index.js'
 import { GRID_SIZE, TERRAIN_CODES, TERRAIN_TYPES, createTerrain, encodeTerrain, isWater } from '@/game/terrain.js'
-import { RESOURCE_TYPES, TYPE_TABLES, createUnit, createBuilding, createResource, createResourceAmounts, isOccupied, getTypeKey } from '@/game/objects.js'
+import {
+  RESOURCE_TYPES,
+  TYPE_TABLES,
+  createUnit,
+  createBuilding,
+  createResource,
+  createResourceAmounts,
+  isOccupied,
+  getTypeKey,
+} from '@/game/objects.js'
 import { relationKey } from '@/game/nations.js'
 import { createScenarioElements, createScenarioResources, restoreScenarioTerrain } from '@/game/scenarios.js'
 import { saveCustomScenario, getCustomScenario } from '@/game/customScenarios.js'
@@ -89,33 +98,41 @@ const map = computed(() => ({
 
 // Группы для таблицы ресурсов: группа 1 и все группы с объектами
 const groups = computed(() => {
-  const set = new Set(objects.value.filter(element => element.group).map(element => element.group))
+  const set = new Set(objects.value.filter((element) => element.group).map((element) => element.group))
   set.add(1)
   return [...set].sort((a, b) => a - b)
 })
 
 // Группы, у которых заданы стартовые ресурсы, но нет склада: такие ресурсы не попадут в игру
 const groupsWithoutWarehouse = computed(() => {
-  const warehouses = new Set(objects.value
-    .filter(element => element.group && element.type?.storesResources)
-    .map(element => element.group))
-  return groups.value.filter(group =>
-    !warehouses.has(group) && Object.values(resources.value[group] ?? {}).some(amount => amount > 0))
+  const warehouses = new Set(
+    objects.value.filter((element) => element.group && element.type?.storesResources).map((element) => element.group),
+  )
+  return groups.value.filter(
+    (group) => !warehouses.has(group) && Object.values(resources.value[group] ?? {}).some((amount) => amount > 0),
+  )
 })
 
-const warehouseWarning = computed(() => groupsWithoutWarehouse.value.length
-  ? `У групп ${groupsWithoutWarehouse.value.join(', ')} нет склада — стартовые ресурсы не попадут в игру`
-  : null)
+const warehouseWarning = computed(() =>
+  groupsWithoutWarehouse.value.length
+    ? `У групп ${groupsWithoutWarehouse.value.join(', ')} нет склада — стартовые ресурсы не попадут в игру`
+    : null,
+)
 
 // Запас месторождения относится к выбранному типу: при смене типа возвращаем значение по умолчанию
-watch(() => tool.value.value, () => {
-  if (tool.value.kind === 'resource') resourceStock.value = null
-})
+watch(
+  () => tool.value.value,
+  () => {
+    if (tool.value.kind === 'resource') resourceStock.value = null
+  },
+)
 
 const flash = (text) => {
   message.value = text
   window.clearTimeout(messageTimer)
-  messageTimer = window.setTimeout(() => { message.value = null }, 2500)
+  messageTimer = window.setTimeout(() => {
+    message.value = null
+  }, 2500)
 }
 
 // Кисть красит квадрат brush×brush клеток с центром в указанной
@@ -123,9 +140,8 @@ const paintTerrain = ({ col, row }) => {
   const brush = tool.value.brush
   const from = -Math.floor((brush - 1) / 2)
   const to = brush - 1 + from
-  const code = tool.value.value === TERRAIN_TYPES.WATER
-    ? TERRAIN_CODES[TERRAIN_TYPES.WATER]
-    : TERRAIN_CODES[TERRAIN_TYPES.GRASS]
+  const code =
+    tool.value.value === TERRAIN_TYPES.WATER ? TERRAIN_CODES[TERRAIN_TYPES.WATER] : TERRAIN_CODES[TERRAIN_TYPES.GRASS]
   const { cols, rows, cells } = terrain.value
   for (let dy = from; dy <= to; dy++) {
     for (let dx = from; dx <= to; dx++) {
@@ -157,11 +173,12 @@ const placeObject = ({ x, y }) => {
     flash('Место занято другим объектом')
     return
   }
-  const element = current.kind === 'unit'
-    ? createUnit(type, x, y, current.group)
-    : current.kind === 'building'
-      ? createBuilding(type, x, y, current.group)
-      : createResource(current.value, x, y, resourceStock.value ?? undefined)
+  const element =
+    current.kind === 'unit'
+      ? createUnit(type, x, y, current.group)
+      : current.kind === 'building'
+        ? createBuilding(type, x, y, current.group)
+        : createResource(current.value, x, y, resourceStock.value ?? undefined)
   objects.value.push(element)
 }
 
@@ -182,7 +199,7 @@ const findElementAt = (x, y, elements) => {
 const eraseObject = ({ x, y }) => {
   const element = findElementAt(x, y, objects.value)
   if (!element) return
-  objects.value = objects.value.filter(item => item !== element)
+  objects.value = objects.value.filter((item) => item !== element)
 }
 
 const onResourceChange = ({ group, key, value }) => {
@@ -216,16 +233,18 @@ const applySize = () => {
   sizeInput.value = next
   if (next === size.value) return
   // Предупреждение нужно и без объектов: перестройка стирает нарисованную местность
-  if ((objects.value.length || terrainEdited) && !confirm('Карта будет перестроена. Местность сотрётся, объекты вне новых границ удалятся. Продолжить?')) {
+  if (
+    (objects.value.length || terrainEdited) &&
+    !confirm('Карта будет перестроена. Местность сотрётся, объекты вне новых границ удалятся. Продолжить?')
+  ) {
     sizeInput.value = size.value
     return
   }
   size.value = next
   terrain.value = createTerrain(next, next)
   terrainEdited = false
-  const half = next * GRID_SIZE / 2
-  objects.value = objects.value.filter(element =>
-    Math.abs(element.x) <= half && Math.abs(element.y) <= half)
+  const half = (next * GRID_SIZE) / 2
+  objects.value = objects.value.filter((element) => Math.abs(element.x) <= half && Math.abs(element.y) <= half)
 }
 
 const clearObjects = () => {
@@ -236,9 +255,10 @@ const clearObjects = () => {
 
 // Объекты мира → строки [kind, TYPE_KEY, x, y, group] для хранения сценария
 // (getTypeKey знает все виды объектов; у месторождений вместо группы — запас)
-const toScenarioRow = (element) => element.kind === 'resource'
-  ? ['resource', getTypeKey(element), Math.round(element.x), Math.round(element.y), element.stock]
-  : [element.kind, getTypeKey(element), Math.round(element.x), Math.round(element.y), element.group]
+const toScenarioRow = (element) =>
+  element.kind === 'resource'
+    ? ['resource', getTypeKey(element), Math.round(element.x), Math.round(element.y), element.stock]
+    : [element.kind, getTypeKey(element), Math.round(element.x), Math.round(element.y), element.group]
 
 const buildScenario = () => ({
   id: editId.value,
@@ -254,19 +274,18 @@ const buildScenario = () => ({
   objects: objects.value.map(toScenarioRow),
   // Только текущие группы и известные виды ресурсов: старые записи и устаревший ключ food не переезжают в сценарий
   resources: Object.fromEntries(
-    groups.value.map(group => [
+    groups.value.map((group) => [
       group,
-      Object.fromEntries(Object.keys(RESOURCE_TYPES).map(key => [key, resources.value[group]?.[key] ?? 0])),
+      Object.fromEntries(Object.keys(RESOURCE_TYPES).map((key) => [key, resources.value[group]?.[key] ?? 0])),
     ]),
   ),
   // Нации: группы с объектами карты; пустое имя заменяется «Нация N»
-  nations: groups.value.map(group => ({
+  nations: groups.value.map((group) => ({
     id: group,
     name: (nationNames.value[group] ?? '').trim() || `Нация ${group}`,
   })),
-  victory: victory.value.mode === 'economy'
-    ? { mode: 'economy', goal: victory.value.goal }
-    : { mode: victory.value.mode },
+  victory:
+    victory.value.mode === 'economy' ? { mode: 'economy', goal: victory.value.goal } : { mode: victory.value.mode },
   relations: JSON.parse(JSON.stringify(relations.value)),
 })
 
@@ -289,7 +308,7 @@ const runScenario = () => {
 }
 
 // Редактирование существующего сценария: /editor?id=custom-...
-const getScenarioForEdit = (id) => typeof id === 'string' ? getCustomScenario(id) : null
+const getScenarioForEdit = (id) => (typeof id === 'string' ? getCustomScenario(id) : null)
 
 const loadScenario = (id) => {
   const scenario = getScenarioForEdit(id)
@@ -301,12 +320,10 @@ const loadScenario = (id) => {
   terrain.value = restoreScenarioTerrain(scenario)
   terrainEdited = false
   objects.value = createScenarioElements(scenario.objects)
-  const set = new Set(objects.value.filter(element => element.group).map(element => element.group))
+  const set = new Set(objects.value.filter((element) => element.group).map((element) => element.group))
   set.add(1)
   resources.value = createScenarioResources(scenario.resources, set)
-  nationNames.value = Object.fromEntries(
-    (scenario.nations ?? []).map(nation => [nation.id, nation.name]),
-  )
+  nationNames.value = Object.fromEntries((scenario.nations ?? []).map((nation) => [nation.id, nation.name]))
   victory.value = {
     mode: scenario.victory?.mode ?? 'destruction',
     goal: scenario.victory?.goal ?? 500,
@@ -319,7 +336,10 @@ const applyRoute = () => {
 }
 
 onMounted(() => applyRoute())
-watch(() => route.query.id, () => applyRoute())
+watch(
+  () => route.query.id,
+  () => applyRoute(),
+)
 </script>
 
 <style scoped lang="scss">

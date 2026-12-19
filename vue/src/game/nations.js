@@ -26,6 +26,5 @@ export const createNation = (id, name) => ({ id, name, color: getGroupColor(id) 
 
 // Отношения по умолчанию: каждая пара — «враги» (храним явно, чтобы политику можно
 // было менять точечно, не трогая остальное состояние)
-export const createRelations = (nationIds) => Object.fromEntries(
-  relationPairs(nationIds).map(({ key }) => [key, DEFAULT_RELATION]),
-)
+export const createRelations = (nationIds) =>
+  Object.fromEntries(relationPairs(nationIds).map(({ key }) => [key, DEFAULT_RELATION]))

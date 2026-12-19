@@ -1,38 +1,80 @@
 <template>
   <g
-      class="game-building"
-      :data-element-id="building.remembered ? null : building.id"
-      :opacity="building.remembered ? 0.55 : 1"
-      :pointer-events="building.remembered ? 'none' : null"
-      role="button"
-      :aria-label="building.type.name"
-      :aria-pressed="selected"
-      :tabindex="building.remembered ? -1 : 0"
-      @click.stop="emit('select', $event)"
-      @keydown.enter.stop.prevent="emit('select')"
-      @keydown.space.stop.prevent="emit('select')"
+    class="game-building"
+    :data-element-id="building.remembered ? null : building.id"
+    :opacity="building.remembered ? 0.55 : 1"
+    :pointer-events="building.remembered ? 'none' : null"
+    role="button"
+    :aria-label="building.type.name"
+    :aria-pressed="selected"
+    :tabindex="building.remembered ? -1 : 0"
+    @click.stop="emit('select', $event)"
+    @keydown.enter.stop.prevent="emit('select')"
+    @keydown.space.stop.prevent="emit('select')"
   >
     <!-- Стены -->
-    <polygon :points="faces.left" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.8)" />
-    <polygon :points="faces.right" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(0.65)" />
+    <polygon
+      :points="faces.left"
+      :fill="building.type.color"
+      :stroke="stroke"
+      :stroke-width="selected ? 2 : 1"
+      style="filter: brightness(0.8)"
+    />
+    <polygon
+      :points="faces.right"
+      :fill="building.type.color"
+      :stroke="stroke"
+      :stroke-width="selected ? 2 : 1"
+      style="filter: brightness(0.65)"
+    />
 
     <!-- Крыша: шатёр, зубцы или навес рынка -->
     <template v-if="model.roofKind === 'pyramid'">
-      <polygon :points="model.roofBackLeft" :fill="building.type.color" :stroke="stroke" stroke-width="1" style="filter: brightness(0.85)" />
-      <polygon :points="model.roofBackRight" :fill="building.type.color" :stroke="stroke" stroke-width="1" style="filter: brightness(0.7)" />
-      <polygon :points="model.roofFrontLeft" :fill="building.type.color" :stroke="stroke" stroke-width="1" style="filter: brightness(1.1)" />
-      <polygon :points="model.roofFrontRight" :fill="building.type.color" :stroke="stroke" stroke-width="1" style="filter: brightness(0.95)" />
+      <polygon
+        :points="model.roofBackLeft"
+        :fill="building.type.color"
+        :stroke="stroke"
+        stroke-width="1"
+        style="filter: brightness(0.85)"
+      />
+      <polygon
+        :points="model.roofBackRight"
+        :fill="building.type.color"
+        :stroke="stroke"
+        stroke-width="1"
+        style="filter: brightness(0.7)"
+      />
+      <polygon
+        :points="model.roofFrontLeft"
+        :fill="building.type.color"
+        :stroke="stroke"
+        stroke-width="1"
+        style="filter: brightness(1.1)"
+      />
+      <polygon
+        :points="model.roofFrontRight"
+        :fill="building.type.color"
+        :stroke="stroke"
+        stroke-width="1"
+        style="filter: brightness(0.95)"
+      />
     </template>
     <template v-else>
-      <polygon :points="model.roof" :fill="building.type.color" :stroke="stroke" :stroke-width="selected ? 2 : 1" style="filter: brightness(1.08)" />
       <polygon
-          v-for="(merlon, index) in model.merlons"
-          :key="index"
-          :points="merlon"
-          :fill="building.type.color"
-          :stroke="stroke"
-          stroke-width="0.8"
-          style="filter: brightness(1.15)"
+        :points="model.roof"
+        :fill="building.type.color"
+        :stroke="stroke"
+        :stroke-width="selected ? 2 : 1"
+        style="filter: brightness(1.08)"
+      />
+      <polygon
+        v-for="(merlon, index) in model.merlons"
+        :key="index"
+        :points="merlon"
+        :fill="building.type.color"
+        :stroke="stroke"
+        stroke-width="0.8"
+        style="filter: brightness(1.15)"
       />
     </template>
 
@@ -48,13 +90,35 @@
     <polygon v-if="model.arrowSlit" :points="model.arrowSlit" fill="#2c2114" />
 
     <!-- Флаг на крыше -->
-    <line :x1="model.flagPole.x" :y1="model.flagPole.y1" :x2="model.flagPole.x" :y2="model.flagPole.y2" stroke="#3b2a17" stroke-width="2" />
+    <line
+      :x1="model.flagPole.x"
+      :y1="model.flagPole.y1"
+      :x2="model.flagPole.x"
+      :y2="model.flagPole.y2"
+      stroke="#3b2a17"
+      stroke-width="2"
+    />
     <polygon :points="model.flag" :fill="groupColor" stroke="#3b2a17" stroke-width="1" />
 
-    <text v-if="building.type.tradesResources" :x="faces.top.x" :y="faces.top.y + 13" text-anchor="middle" fill="#fff1c4" font-size="12" pointer-events="none">Рынок</text>
+    <text
+      v-if="building.type.tradesResources"
+      :x="faces.top.x"
+      :y="faces.top.y + 13"
+      text-anchor="middle"
+      fill="#fff1c4"
+      font-size="12"
+      pointer-events="none"
+      >Рынок</text
+    >
 
     <g :transform="`translate(${faces.top.x} ${faces.top.y})`">
-      <HealthBar v-if="!building.remembered" :health="building.health" :max-health="building.type.maxHealth" :y="model.healthY" :width="48" />
+      <HealthBar
+        v-if="!building.remembered"
+        :health="building.health"
+        :max-health="building.type.maxHealth"
+        :y="model.healthY"
+        :width="48"
+      />
     </g>
   </g>
 </template>
@@ -73,7 +137,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['select'])
 
-const stroke = computed(() => props.selected ? '#ffe08a' : '#3b2a17')
+const stroke = computed(() => (props.selected ? '#ffe08a' : '#3b2a17'))
 const groupColor = computed(() => getGroupColor(props.building.group))
 const typeKey = computed(() => getTypeKey(props.building))
 
@@ -139,7 +203,10 @@ const model = computed(() => {
     merlons,
     door: quadPoints(along(south, east, 0.18), along(south, east, 0.5), 0, type.height * 0.55, up),
     window: quadPoints(along(west, south, 0.28), along(west, south, 0.52), type.height * 0.35, type.height * 0.28, up),
-    arrowSlit: typeKey.value === 'TOWER' ? quadPoints(along(south, east, 0.3), along(south, east, 0.4), type.height * 0.5, type.height * 0.22, up) : null,
+    arrowSlit:
+      typeKey.value === 'TOWER'
+        ? quadPoints(along(south, east, 0.3), along(south, east, 0.4), type.height * 0.5, type.height * 0.22, up)
+        : null,
     healthY: -(lift + 30),
     flagPole: { x: flagBase.x, y1: flagBase.y, y2: flagBase.y - 24 },
     flag: toPoints([

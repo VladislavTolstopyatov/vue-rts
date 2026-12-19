@@ -1,56 +1,38 @@
 <template>
   <div
-      class="editor-map"
-      @mousedown="onMouseDown"
-      @wheel.prevent="onWheel"
-      @contextmenu.prevent="onContextMenu"
-      @mouseleave="onMouseLeave"
+    class="editor-map"
+    @mousedown="onMouseDown"
+    @wheel.prevent="onWheel"
+    @contextmenu.prevent="onContextMenu"
+    @mouseleave="onMouseLeave"
   >
-    <svg
-        ref="svgRef"
-        class="editor-map__world"
-        :width="projected.width"
-        :height="projected.height"
-        :viewBox="viewBox"
-    >
+    <svg ref="svgRef" class="editor-map__world" :width="projected.width" :height="projected.height" :viewBox="viewBox">
       <polygon :points="outline" fill="#354c2e" stroke="#b9cba5" stroke-width="2" />
       <path :d="waterPath" fill="#3b82f6" stroke="#2563eb" stroke-width="1" />
       <line
-          v-for="(line, index) in gridLines"
-          :key="index"
-          :x1="line.start.x"
-          :y1="line.start.y"
-          :x2="line.end.x"
-          :y2="line.end.y"
-          :stroke="line.isAxis ? '#b9cba5' : '#66805b'"
-          :stroke-width="line.isAxis ? 2 : 1"
+        v-for="(line, index) in gridLines"
+        :key="index"
+        :x1="line.start.x"
+        :y1="line.start.y"
+        :x2="line.end.x"
+        :y2="line.end.y"
+        :stroke="line.isAxis ? '#b9cba5' : '#66805b'"
+        :stroke-width="line.isAxis ? 2 : 1"
       />
       <polygon
-          v-if="hoverCorners"
-          :points="hoverCorners"
-          fill="rgba(255, 224, 138, 0.25)"
-          stroke="#ffe08a"
-          stroke-width="1.5"
-          pointer-events="none"
+        v-if="hoverCorners"
+        :points="hoverCorners"
+        fill="rgba(255, 224, 138, 0.25)"
+        stroke="#ffe08a"
+        stroke-width="1.5"
+        pointer-events="none"
       />
       <!-- Объекты не перехватывают мышь: кисть красит местность и под ними -->
       <g class="editor-map__objects">
         <template v-for="object in objects" :key="object.id">
-          <GameBuilding
-              v-if="isBuilding(object)"
-              :building="object"
-              :grid-size="map.gridSize"
-          />
-          <GameResource
-              v-else-if="isResource(object)"
-              :resource="object"
-              :grid-size="map.gridSize"
-          />
-          <GameUnit
-              v-else
-              :unit="object"
-              :grid-size="map.gridSize"
-          />
+          <GameBuilding v-if="isBuilding(object)" :building="object" :grid-size="map.gridSize" />
+          <GameResource v-else-if="isResource(object)" :resource="object" :grid-size="map.gridSize" />
+          <GameUnit v-else :unit="object" :grid-size="map.gridSize" />
         </template>
       </g>
     </svg>
@@ -101,8 +83,8 @@ const hoverCorners = computed(() => {
     { x: center.x + half, y: center.y - half },
     { x: center.x + half, y: center.y + half },
     { x: center.x - half, y: center.y + half },
-  ].map(corner => worldToScreen(corner.x, corner.y, props.map.gridSize))
-  return corners.map(point => `${point.x},${point.y}`).join(' ')
+  ].map((corner) => worldToScreen(corner.x, corner.y, props.map.gridSize))
+  return corners.map((point) => `${point.x},${point.y}`).join(' ')
 })
 
 // Активное действие зажатой ЛКМ: красим местность или стираем объекты.
@@ -120,7 +102,8 @@ const cellAt = (clientX, clientY) => {
   if (!point) return null
   const world = screenToWorld(point.x, point.y, props.map.gridSize)
   const cell = worldToCell(props.map, world.x, world.y)
-  if (cell.col < 0 || cell.row < 0 || cell.col >= props.map.terrain.cols || cell.row >= props.map.terrain.rows) return null
+  if (cell.col < 0 || cell.row < 0 || cell.col >= props.map.terrain.cols || cell.row >= props.map.terrain.rows)
+    return null
   return { cell, world }
 }
 

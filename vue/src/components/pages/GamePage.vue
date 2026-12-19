@@ -1,16 +1,38 @@
 <template>
   <div class="game-page">
-    <GameMap :build-mode="buildMode" @build-here="onBuildHere" @tick="delta => store.dispatch('game/tick', delta)"
-      @background-click="clearSelection" @cancel="clearSelection"
-      @select-area="area => store.dispatch('game/selectArea', area)"
-      @command="point => store.dispatch('game/commandSelected', point)" @toggle-pause="togglePause">
+    <GameMap
+      :build-mode="buildMode"
+      @build-here="onBuildHere"
+      @tick="(delta) => store.dispatch('game/tick', delta)"
+      @background-click="clearSelection"
+      @cancel="clearSelection"
+      @select-area="(area) => store.dispatch('game/selectArea', area)"
+      @command="(point) => store.dispatch('game/commandSelected', point)"
+      @toggle-pause="togglePause"
+    >
       <template v-for="object in objects" :key="object.id">
-        <GameBuilding v-if="isBuilding(object)" :building="object" :grid-size="map.gridSize"
-          :selected="isSelected(object.id)" @select="event => select(object.id, event)" />
-        <GameResource v-else-if="isResource(object)" :resource="object" :grid-size="map.gridSize"
-          :selected="isSelected(object.id)" @select="event => select(object.id, event)" />
-        <GameUnit v-else :unit="object" :grid-size="map.gridSize" :selected="isSelected(object.id)"
-          :waypoints="waypointsById[object.id] || []" @select="event => select(object.id, event)" />
+        <GameBuilding
+          v-if="isBuilding(object)"
+          :building="object"
+          :grid-size="map.gridSize"
+          :selected="isSelected(object.id)"
+          @select="(event) => select(object.id, event)"
+        />
+        <GameResource
+          v-else-if="isResource(object)"
+          :resource="object"
+          :grid-size="map.gridSize"
+          :selected="isSelected(object.id)"
+          @select="(event) => select(object.id, event)"
+        />
+        <GameUnit
+          v-else
+          :unit="object"
+          :grid-size="map.gridSize"
+          :selected="isSelected(object.id)"
+          :waypoints="waypointsById[object.id] || []"
+          @select="(event) => select(object.id, event)"
+        />
       </template>
     </GameMap>
 
@@ -39,14 +61,10 @@
     <div v-if="gameOver" class="game-page__gameover">
       <div class="game-page__gameover-card">
         <h2>
-          {{ gameOver.winner
-            ? `Победила ${nationNameOf(gameOver.winner)}`
-            : 'Ничья' }}
+          {{ gameOver.winner ? `Победила ${nationNameOf(gameOver.winner)}` : 'Ничья' }}
         </h2>
         <p>Игровой сеанс завершён.</p>
-        <h3 class="game-page__statistics-title">
-          Статистика игрового сеанса
-        </h3>
+        <h3 class="game-page__statistics-title">Статистика игрового сеанса</h3>
         <div class="game-page__statistics-wrapper">
           <table class="game-page__statistics-table">
             <thead>
@@ -72,15 +90,18 @@
         </div>
         <div class="game-page__gameover-actions">
           <button type="button" @click="restart">Заново</button>
-          <RouterLink :to="{ name: $routes.INDEX }">
-            В меню
-          </RouterLink>
+          <RouterLink :to="{ name: $routes.INDEX }"> В меню </RouterLink>
         </div>
       </div>
     </div>
     <SaveMenu v-if="saveMenuOpen" @close="closeSaveMenu" />
-    <SelectionPanel :objects="selected" :nations="nations" :grid-size="map.gridSize" @spawn="payload => store.dispatch('game/spawn', payload)"
-      @start-build="startBuildingMode" />
+    <SelectionPanel
+      :objects="selected"
+      :nations="nations"
+      :grid-size="map.gridSize"
+      @spawn="(payload) => store.dispatch('game/spawn', payload)"
+      @start-build="startBuildingMode"
+    />
   </div>
 </template>
 
@@ -136,8 +157,7 @@ const resources = computed(() => {
   const result = {}
 
   for (const nation of nations.value) {
-    result[nation.id] =
-      store.getters['game/getNationResources'](nation.id)
+    result[nation.id] = store.getters['game/getNationResources'](nation.id)
   }
 
   return result
@@ -145,7 +165,7 @@ const resources = computed(() => {
 
 const waypointsById = computed(() => {
   const points = {}
-  store.getters['game/getElements'].forEach(element => {
+  store.getters['game/getElements'].forEach((element) => {
     points[element.id] = store.getters['game/getWaypoints'](element.id)
   })
   return points
@@ -153,10 +173,11 @@ const waypointsById = computed(() => {
 const isSelected = (id) => store.getters['game/isSelected'](id)
 
 // Shift+клик — добавить/убрать объект из выбора; Shift+клик по фону выбор не сбрасывает
-const select = (id, event) => store.dispatch('game/select', {
-  id,
-  additive: Boolean(event?.shiftKey),
-})
+const select = (id, event) =>
+  store.dispatch('game/select', {
+    id,
+    additive: Boolean(event?.shiftKey),
+  })
 const clearSelection = (event) => {
   if (event?.shiftKey) return
   buildMode.value = null // Esc и клик по фону также отменяют режим стройки
@@ -203,7 +224,10 @@ const closeSaveMenu = () => {
 }
 
 onMounted(() => applyRoute())
-watch(() => [route.query.scenario, route.query.load], () => applyRoute())
+watch(
+  () => [route.query.scenario, route.query.load],
+  () => applyRoute(),
+)
 </script>
 
 <style scoped lang="scss">

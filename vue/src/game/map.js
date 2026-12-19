@@ -15,12 +15,12 @@ export const createMap = (width, height, gridSize, terrain = createDefaultTerrai
 })
 
 export const worldToScreen = (x, y, gridSize) => ({
-  x: ((x - y) / gridSize) * TILE_WIDTH / 2,
-  y: ((x + y) / gridSize) * TILE_HEIGHT / 2,
+  x: (((x - y) / gridSize) * TILE_WIDTH) / 2,
+  y: (((x + y) / gridSize) * TILE_HEIGHT) / 2,
 })
 
 // Точки экрана → строка для SVG-атрибута points
-export const toPoints = (points) => points.map(point => `${point.x},${point.y}`).join(' ')
+export const toPoints = (points) => points.map((point) => `${point.x},${point.y}`).join(' ')
 
 export const screenToWorld = (x, y, gridSize) => ({
   x: (x / TILE_WIDTH + y / TILE_HEIGHT) * gridSize,
@@ -34,21 +34,24 @@ export const clampToMap = (point, map) => ({
 
 // Размер ромба карты на экране
 export const getProjectedSize = (map) => ({
-  width: ((map.width + map.height) / map.gridSize) * TILE_WIDTH / 2,
-  height: ((map.width + map.height) / map.gridSize) * TILE_HEIGHT / 2,
+  width: (((map.width + map.height) / map.gridSize) * TILE_WIDTH) / 2,
+  height: (((map.width + map.height) / map.gridSize) * TILE_HEIGHT) / 2,
 })
 
 // Углы прямоугольника мира → точки ромба для <polygon points>
-export const toPolygonPoints = (corners, gridSize) => toPoints(
-  corners.map(corner => worldToScreen(corner.x, corner.y, gridSize)),
-)
+export const toPolygonPoints = (corners, gridSize) =>
+  toPoints(corners.map((corner) => worldToScreen(corner.x, corner.y, gridSize)))
 
-export const getMapOutline = (map) => toPolygonPoints([
-  { x: -map.width / 2, y: -map.height / 2 },
-  { x: map.width / 2, y: -map.height / 2 },
-  { x: map.width / 2, y: map.height / 2 },
-  { x: -map.width / 2, y: map.height / 2 },
-], map.gridSize)
+export const getMapOutline = (map) =>
+  toPolygonPoints(
+    [
+      { x: -map.width / 2, y: -map.height / 2 },
+      { x: map.width / 2, y: -map.height / 2 },
+      { x: map.width / 2, y: map.height / 2 },
+      { x: -map.width / 2, y: map.height / 2 },
+    ],
+    map.gridSize,
+  )
 
 // Все водные клетки одним SVG-путём: ромб каждой клетки как подпроход «M … L … Z».
 // Один узел DOM вместо полигона на клетку — карта любого размера рисуется одинаково.
@@ -63,9 +66,12 @@ export const getWaterPath = (map) => {
         { x: (col + 1) * gridSize - width / 2, y: row * gridSize - height / 2 },
         { x: (col + 1) * gridSize - width / 2, y: (row + 1) * gridSize - height / 2 },
         { x: col * gridSize - width / 2, y: (row + 1) * gridSize - height / 2 },
-      ].map(corner => worldToScreen(corner.x, corner.y, gridSize))
+      ].map((corner) => worldToScreen(corner.x, corner.y, gridSize))
       path += `M${corners[0].x},${corners[0].y}`
-      path += corners.slice(1).map(point => `L${point.x},${point.y}`).join('')
+      path += corners
+        .slice(1)
+        .map((point) => `L${point.x},${point.y}`)
+        .join('')
       path += 'Z'
     }
   }

@@ -20,11 +20,12 @@ export const quadPoints = (a, b, base, height, up) => {
 }
 
 // Зубцы стены на отрезке from→to: три мерлона одинаковой ширины
-export const merlonQuads = (from, to, height, up) => [0.18, 0.5, 0.82].map(t => {
-  const a = along(from, to, t)
-  const b = along(from, to, t + 0.12)
-  return toPoints([a, b, up(b, height), up(a, height)])
-})
+export const merlonQuads = (from, to, height, up) =>
+  [0.18, 0.5, 0.82].map((t) => {
+    const a = along(from, to, t)
+    const b = along(from, to, t + 0.12)
+    return toPoints([a, b, up(b, height), up(a, height)])
+  })
 
 // Четыре ската шатра над ромбом крыши
 export const pyramidFaces = (upN, upE, upS, upW, apex) => ({
