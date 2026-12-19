@@ -11,9 +11,19 @@
           <template v-if="item.empty">
             <span class="save-menu__empty">Слот {{ item.slot + 1 }} — пустой</span>
           </template>
+          <template v-else-if="item.corrupt">
+            <span class="save-menu__empty">
+              Слот {{ item.slot + 1 }} —
+              {{ item.status === 'unsupported' ? `сохранение новее игры (v${item.version})` : 'сохранение повреждено' }}
+            </span>
+            <button type="button" class="save-menu__danger" @click="remove(item)">Удалить</button>
+          </template>
           <template v-else>
             <span class="save-menu__meta">
-              <b>Слот {{ item.slot + 1 }}: {{ item.name }}</b>
+              <b>
+                Слот {{ item.slot + 1 }}: {{ item.name }}
+                <span v-if="item.legacy" class="save-menu__legacy">старая версия v{{ item.version }}</span>
+              </b>
               {{ mapLabel(item) }} · групп: {{ item.groups }} · {{ formatSaveDate(item.savedAt) }}
             </span>
             <button type="button" @click="load(item)">Загрузить</button>
@@ -58,7 +68,8 @@ const load = async (item) => {
 }
 
 const remove = (item) => {
-  if (!confirm(`Удалить сохранение «${item.name}» из слота ${item.slot + 1}?`)) return
+  const label = item.name ?? 'без названия'
+  if (!confirm(`Удалить сохранение «${label}» из слота ${item.slot + 1}?`)) return
   deleteSave(item.slot)
   refresh()
 }
@@ -137,6 +148,12 @@ const remove = (item) => {
   b {
     display: block;
   }
+}
+
+.save-menu__legacy {
+  margin-left: 6px;
+  color: #ffe08a;
+  font-weight: normal;
 }
 
 .save-menu__danger {
