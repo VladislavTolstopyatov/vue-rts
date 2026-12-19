@@ -163,29 +163,36 @@ export const deleteSave = (slot) => {
   }
 }
 
-const serializeElement = (element) => ({
-  id: element.id,
-  kind: element.kind,
-  typeKey: getTypeKey(element),
-  x: element.x,
-  y: element.y,
-  group: element.group ?? null,
-  health: element.health,
-  attackCooldown: element.attackCooldown ?? 0,
-  // Направление взгляда (объёмные юниты) и груз носильщиков
-  facing: element.facing ?? 1,
-  cargo: element.cargo,
-  cargoType: element.cargoType ?? null,
-  // Склад: накопленные ресурсы; месторождение: оставшийся запас
-  storedResources: element.storedResources,
-  stock: element.stock,
-})
+// typeKey — стабильный ключ типа из таблицы (objects.js), не зависит от русского названия.
+// Без ключа объект не восстановить, поэтому в снимок такая запись не попадает.
+const serializeElement = (element) => {
+  const typeKey = getTypeKey(element)
+  if (!typeKey) return null
+  return {
+    id: element.id,
+    kind: element.kind,
+    typeKey,
+    x: element.x,
+    y: element.y,
+    group: element.group ?? null,
+    health: element.health,
+    attackCooldown: element.attackCooldown ?? 0,
+    // Направление взгляда (объёмные юниты) и груз носильщиков
+    facing: element.facing ?? 1,
+    cargo: element.cargo,
+    cargoType: element.cargoType ?? null,
+    // Склад: накопленные ресурсы; месторождение: оставшийся запас
+    storedResources: element.storedResources,
+    stock: element.stock,
+  }
+}
 
 // Ресурсы склада из снимка: недостающие виды дозаполняются нулями, чтобы старые
 // сохранения не теряли новые виды ресурсов (и не получали NaN при пополнении склада)
 const normalizeAmounts = (amounts = {}) => ({ ...createResourceAmounts(), ...amounts })
 
 const restoreElement = (row) => {
+  if (!isObject(row) || typeof row.typeKey !== 'string') return null
   const type = TYPE_TABLES[row.kind]?.[row.typeKey]
   if (!type) return null
   const element =
@@ -237,7 +244,7 @@ export const serializeGame = (state) => ({
       codes: state.map.terrain.cells.join(''),
     },
   },
-  elements: state.elements.map(serializeElement),
+  elements: state.elements.map(serializeElement).filter(Boolean),
   // События — простые объекты с координатами и путями обхода, сериализуются как есть
   events: state.events.map((event) => ({ ...event })),
 })
