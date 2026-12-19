@@ -19,12 +19,7 @@ export const createStatistics = (nations) => {
 }
 
 // Учёт ресурсов, доставленных на склад
-export const recordGatheredResource = (
-  statistics,
-  nationId,
-  resourceType,
-  amount
-) => {
+export const recordGatheredResource = (statistics, nationId, resourceType, amount) => {
   const nation = statistics?.[nationId]
 
   if (!nation || amount <= 0) return
@@ -35,11 +30,7 @@ export const recordGatheredResource = (
 }
 
 // Учёт уничтоженных игровых объектов
-export const recordDestroyedObject = (
-  statistics,
-  nationId,
-  target
-) => {
+export const recordDestroyedObject = (statistics, nationId, target) => {
   const nation = statistics?.[nationId]
 
   if (!nation || !target || target.group === nationId) return

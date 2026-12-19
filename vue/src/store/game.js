@@ -1,5 +1,12 @@
 import { getMarketTrade } from '@/game/market.js'
-import { initializeFog, updateFog, canSeeObject, canRenderObject, isExplored, rememberedBuildings } from '@/game/fogOfWar.js'
+import {
+  initializeFog,
+  updateFog,
+  canSeeObject,
+  canRenderObject,
+  isExplored,
+  rememberedBuildings,
+} from '@/game/fogOfWar.js'
 import { clampToMap, worldToScreen, screenToWorld } from '@/game/map.js'
 import {
   UNIT_TYPES,
@@ -27,6 +34,7 @@ const MUTATIONS = {
   SET_EVENTS: 'SET_EVENTS',
   ADD_ELEMENT: 'ADD_ELEMENT',
   CREATE_PAID_ELEMENT: 'CREATE_PAID_ELEMENT',
+  DESTROY_ELEMENT: 'DESTROY_ELEMENT',
   SET_PAUSED: 'SET_PAUSED',
   SET_GAME_OVER: 'SET_GAME_OVER',
   SET_RELATION: 'SET_RELATION',
@@ -67,9 +75,7 @@ const canAfford = (elements, nationId, cost) => {
 
   const resources = getNationResources(elements, nationId)
 
-  return Object.entries(cost).every(
-    ([key, amount]) => (resources[key] ?? 0) >= amount
-  )
+  return Object.entries(cost).every(([key, amount]) => (resources[key] ?? 0) >= amount)
 }
 
 // Списание ресурсов со складов нации
@@ -96,15 +102,15 @@ const spendResources = (elements, nationId, cost) => {
 }
 
 const FORMATION_SPACING = 24
-const isDepleted = element => isResource(element) ? element.stock <= 0 : element.health <= 0
+const isDepleted = (element) => (isResource(element) ? element.stock <= 0 : element.health <= 0)
 
 const addGold = (state, { nationId, amount }) => {
   state.gold[nationId] = (state.gold[nationId] ?? 0) + amount
 }
 
 // Число юнитов нации
-const nationUnitCount = (state, group) => state.elements
-  .filter(element => element.kind === 'unit' && element.group === group).length
+const nationUnitCount = (state, group) =>
+  state.elements.filter((element) => element.kind === 'unit' && element.group === group).length
 
 // Финал игры по режиму победы сценария (state.victory):
 // - destruction (по умолчанию): осталась одна нация — все вражеские персонажи и здания уничтожены
@@ -115,11 +121,13 @@ const detectGameOver = (state) => {
   if (state.gameOver) return null
   const mode = state.victory?.mode ?? 'destruction'
 
-  const nationIds = state.nations.map(nation => nation.id)
+  const nationIds = state.nations.map((nation) => nation.id)
   const hasUnits = (group) => nationUnitCount(state, group) > 0
-  const hasAnything = (group) => state.elements.some(element => element.group === group)
-  const enemies = nationIds.filter(id => id !== PLAYER_NATION_ID
-    && (state.relations[relationKey(PLAYER_NATION_ID, id)] ?? DEFAULT_RELATION) === 'enemy')
+  const hasAnything = (group) => state.elements.some((element) => element.group === group)
+  const enemies = nationIds.filter(
+    (id) =>
+      id !== PLAYER_NATION_ID && (state.relations[relationKey(PLAYER_NATION_ID, id)] ?? DEFAULT_RELATION) === 'enemy',
+  )
   // Поражение: у нации игрока не осталось юнитов — побеждает враг с наибольшим отрядом
   const defeat = () => {
     const survivors = enemies.filter(hasUnits)
@@ -130,7 +138,7 @@ const detectGameOver = (state) => {
   // юнитов — поражение, иначе игра не завершилась бы никогда
   if (mode === 'economy') {
     const goal = state.victory?.goal ?? Infinity
-    const winner = nationIds.find(id => (state.gold[id] ?? 0) >= goal)
+    const winner = nationIds.find((id) => (state.gold[id] ?? 0) >= goal)
     if (winner) return { winner }
     if (state.startedGroups >= 2 && !hasUnits(PLAYER_NATION_ID)) return defeat()
     return null
@@ -146,14 +154,14 @@ const detectGameOver = (state) => {
   }
 
   // Уничтожение: у всех вражеских наций не осталось персонажей
-  if (enemies.length && enemies.every(id => !hasUnits(id))) return { winner: PLAYER_NATION_ID }
+  if (enemies.length && enemies.every((id) => !hasUnits(id))) return { winner: PLAYER_NATION_ID }
   if (!hasUnits(PLAYER_NATION_ID)) return defeat()
   return null
 }
 
 export default {
   namespaced: true,
-  state () {
+  state() {
     const state = initializeFog(createScenarioState('sandbox'))
     state.statistics = createStatistics(state.nations)
     return state
@@ -167,45 +175,52 @@ export default {
     getBuildings: (state) => state.elements.filter(isBuilding),
     // Порядок отрисовки для изометрии: дальние объекты раньше, ближние поверх.
     // Месторождения в разведанном тумане показываются «воспоминанием» без взаимодействия.
-    getDrawOrder: (state) => [
-      ...state.elements
-        .filter(object => canRenderObject(state, object))
-        .map(object => isResource(object) && !canSeeObject(state, object)
-          ? { ...object, remembered: true }
-          : object),
-      ...rememberedBuildings(state),
-    ].sort((a, b) => getDepth(a) - getDepth(b)),
-    getSelected: (state) => state.elements.filter(element => state.selectedIds.includes(element.id)),
+    getDrawOrder: (state) =>
+      [
+        ...state.elements
+          .filter((object) => canRenderObject(state, object))
+          .map((object) =>
+            isResource(object) && !canSeeObject(state, object) ? { ...object, remembered: true } : object,
+          ),
+        ...rememberedBuildings(state),
+      ].sort((a, b) => getDepth(a) - getDepth(b)),
+    getSelected: (state) => state.elements.filter((element) => state.selectedIds.includes(element.id)),
     isSelected: (state) => (id) => state.selectedIds.includes(id),
     // Точки цепочки юнита в порядке выполнения. Для атаки точка — текущая позиция цели,
     // path — обход зданий на подходе к цели, attack — признак атаки для отрисовки
-    getWaypoints: (state) => (elementId) => state.events
-      .filter(event => event.elementId === elementId)
-      .sort((a, b) => a.order - b.order)
-      .map(event => {
-        if (event.type === EVENT_TYPES.MOVE) return event
-        if (event.type === EVENT_TYPES.GATHER) {
-          const destination = state.elements.find(element => element.id === (event.warehouseId ?? event.targetId))
-          if (!destination) return null
-          const point = event.path?.at(-1) ?? destination
-          return { id: event.id, x: point.x, y: point.y, path: event.path }
-        }
-        const target = state.elements.find(element => element.id === event.targetId)
-        if (!target) return null
-        return { id: event.id, x: target.x, y: target.y, path: event.path?.length ? [...event.path, target] : null, attack: true }
-      })
-      .filter(Boolean),
+    getWaypoints: (state) => (elementId) =>
+      state.events
+        .filter((event) => event.elementId === elementId)
+        .sort((a, b) => a.order - b.order)
+        .map((event) => {
+          if (event.type === EVENT_TYPES.MOVE) return event
+          if (event.type === EVENT_TYPES.GATHER) {
+            const destination = state.elements.find((element) => element.id === (event.warehouseId ?? event.targetId))
+            if (!destination) return null
+            const point = event.path?.at(-1) ?? destination
+            return { id: event.id, x: point.x, y: point.y, path: event.path }
+          }
+          const target = state.elements.find((element) => element.id === event.targetId)
+          if (!target) return null
+          return {
+            id: event.id,
+            x: target.x,
+            y: target.y,
+            path: event.path?.length ? [...event.path, target] : null,
+            attack: true,
+          }
+        })
+        .filter(Boolean),
     isPaused: (state) => state.paused,
     // Нации сценария и отношения между ними (по умолчанию все пары — «враги»)
     getNations: (state) => state.nations,
-    getNation: (state) => (id) => state.nations.find(nation => nation.id === id),
-    getRelation: (state) => (a, b) => a === b
-      ? 'ally'
-      : (state.relations[relationKey(a, b)] ?? DEFAULT_RELATION),
+    getNation: (state) => (id) => state.nations.find((nation) => nation.id === id),
+    getRelation: (state) => (a, b) => (a === b ? 'ally' : (state.relations[relationKey(a, b)] ?? DEFAULT_RELATION)),
     // Военная сила нации: сумма силы её юнитов
-    getNationStrength: (state) => (group) => state.elements
-      .filter(element => element.kind === 'unit' && element.group === group)
-      .reduce((sum, unit) => sum + (unit.type.strength ?? 0), 0),
+    getNationStrength: (state) => (group) =>
+      state.elements
+        .filter((element) => element.kind === 'unit' && element.group === group)
+        .reduce((sum, unit) => sum + (unit.type.strength ?? 0), 0),
     getGameOver: (state) => state.gameOver,
     // Статистика текущего игрового сеанса
     getStatistics: (state) => state.statistics,
@@ -213,11 +228,9 @@ export default {
     // Начальные (и текущие) ресурсы групп: { [group]: { wood, stone, ore, gold } }
     getResources: (state) => state.resources,
     // Доступные ресурсы на складах конкретной нации
-    getNationResources: (state) => (nationId) =>
-      getNationResources(state.elements, nationId),
+    getNationResources: (state) => (nationId) => getNationResources(state.elements, nationId),
     // Проверка возможности создания объекта за ресурсы
-    canAfford: (state) => (nationId, cost) =>
-      canAfford(state.elements, nationId, cost),
+    canAfford: (state) => (nationId, cost) => canAfford(state.elements, nationId, cost),
     getScenarioName: (state) => state.scenarioName,
     // Куда встаёт камера при запуске сценария
     getHomeView: (state) => state.homeView,
@@ -240,6 +253,13 @@ export default {
         updateFog(state)
       }
     },
+    // Самоуничтожение юнита игрока: игровой цикл удалит объект с health <= 0
+    [MUTATIONS.DESTROY_ELEMENT]: (state, id) => {
+      const element = state.elements.find(
+        (item) => item.id === id && item.kind === 'unit' && item.group === PLAYER_NATION_ID,
+      )
+      if (element) element.health = 0
+    },
     [MUTATIONS.SET_PAUSED]: (state, paused) => {
       state.paused = paused
     },
@@ -260,7 +280,7 @@ export default {
       if (!trade) return
       const { nationId, from, to, amount, received, warehouseId } = trade
       if (!spendResources(state.elements, nationId, { [from]: amount })) return
-      const warehouse = state.elements.find(element => element.id === warehouseId)
+      const warehouse = state.elements.find((element) => element.id === warehouseId)
       warehouse.storedResources[to] += received
       // Экономическая победа учитывает изменение запаса золота при обмене.
       const goldDelta = (to === 'gold' ? received : 0) - (from === 'gold' ? amount : 0)
@@ -271,18 +291,12 @@ export default {
       Object.assign(state, initializeFog(restored, restored.fog))
     },
     [MUTATIONS.TICK]: (state, delta) => {
-      state.elements.forEach(element => {
+      state.elements.forEach((element) => {
         if (isUnit(element)) element.attackCooldown = Math.max(0, element.attackCooldown - delta)
       })
-      const hasGathering = state.events.some(event => event.type === EVENT_TYPES.GATHER)
+      const hasGathering = state.events.some((event) => event.type === EVENT_TYPES.GATHER)
       const goldBefore = hasGathering ? goldInWarehouses(state.elements) : null
-      state.events = nextFrame(
-        state.elements,
-        state.events,
-        delta,
-        state.map,
-        state.statistics
-      )
+      state.events = nextFrame(state.elements, state.events, delta, state.map, state.statistics)
       if (goldBefore) {
         for (const [nationId, total] of goldInWarehouses(state.elements)) {
           const amount = total - (goldBefore.get(nationId) ?? 0)
@@ -290,8 +304,8 @@ export default {
         }
       }
       if (state.elements.some(isDepleted)) {
-        state.elements = state.elements.filter(element => !isDepleted(element))
-        state.selectedIds = state.selectedIds.filter(id => state.elements.some(element => element.id === id))
+        state.elements = state.elements.filter((element) => !isDepleted(element))
+        state.selectedIds = state.selectedIds.filter((id) => state.elements.some((element) => element.id === id))
       }
       updateFog(state)
       state.gameOver = detectGameOver(state) ?? state.gameOver
@@ -322,15 +336,16 @@ export default {
     },
     // additive — Shift: клик по выбранному убирает его из выбора, по невыбранному — добавляет
     select: (store, { id, additive }) => {
-      if (!store.state.elements.some(object => object.id === id && canSeeObject(store.state, object))) return
+      if (!store.state.elements.some((object) => object.id === id && canSeeObject(store.state, object))) return
       if (!additive) {
         store.commit(MUTATIONS.SET_SELECTED, [id])
         return
       }
       const selected = store.state.selectedIds
-      store.commit(MUTATIONS.SET_SELECTED, selected.includes(id)
-        ? selected.filter(selectedId => selectedId !== id)
-        : [...selected, id])
+      store.commit(
+        MUTATIONS.SET_SELECTED,
+        selected.includes(id) ? selected.filter((selectedId) => selectedId !== id) : [...selected, id],
+      )
     },
     clearSelection: (store) => {
       store.commit(MUTATIONS.SET_SELECTED, [])
@@ -340,15 +355,13 @@ export default {
     selectArea: (store, { left, top, right, bottom, additive }) => {
       const { gridSize } = store.state.map
       const ids = store.getters.getUnits
-        .filter(unit => {
+        .filter((unit) => {
           if (!canSeeObject(store.state, unit)) return false
           const point = worldToScreen(unit.x, unit.y, gridSize)
           return point.x >= left && point.x <= right && point.y >= top && point.y <= bottom
         })
-        .map(unit => unit.id)
-      store.commit(MUTATIONS.SET_SELECTED, additive
-        ? [...new Set([...store.state.selectedIds, ...ids])]
-        : ids)
+        .map((unit) => unit.id)
+      store.commit(MUTATIONS.SET_SELECTED, additive ? [...new Set([...store.state.selectedIds, ...ids])] : ids)
     },
     build: (store, { buildingType, x, y }) => {
       if (store.state.gameOver) return
@@ -389,7 +402,6 @@ export default {
         element: newBuilding,
         cost: type.cost,
       })
-
     },
 
     // Приказ выбранным юнитам по ПКМ. queue — дописать в цепочку (Shift), иначе заменить текущие события.
@@ -400,20 +412,23 @@ export default {
       const selected = store.getters.getSelected.filter(isUnit)
       if (!selected.length) return
 
-      const target = targetId !== null && store.state.elements.find(element => element.id === targetId && canSeeObject(store.state, element))
+      const target =
+        targetId !== null &&
+        store.state.elements.find((element) => element.id === targetId && canSeeObject(store.state, element))
       // Клик по месторождению: все носители добыют из него и доставят на ближайший склад
       if (target && isResource(target)) {
-        const orders = selected.filter(unit => unit.type.carryCapacity)
-          .map(unit => ({ type: EVENT_TYPES.GATHER, elementId: unit.id, targetId }))
+        const orders = selected
+          .filter((unit) => unit.type.carryCapacity)
+          .map((unit) => ({ type: EVENT_TYPES.GATHER, elementId: unit.id, targetId }))
         store.commit(MUTATIONS.SET_EVENTS, issueOrders(store.state.events, orders, queue))
         return
       }
       // Атакуют только юниты, чья нация враждебна нации цели (по умолчанию враждебны все)
       const attackers = target
-        ? selected.filter(unit => store.getters.getRelation(unit.group, target.group) === 'enemy')
+        ? selected.filter((unit) => store.getters.getRelation(unit.group, target.group) === 'enemy')
         : []
-      const units = selected.filter(unit => !attackers.includes(unit))
-      const attackOrders = attackers.map(unit => ({ elementId: unit.id, targetId: target.id }))
+      const units = selected.filter((unit) => !attackers.includes(unit))
+      const attackOrders = attackers.map((unit) => ({ elementId: unit.id, targetId: target.id }))
 
       const destination = worldToScreen(x, y, map.gridSize)
       const columns = Math.ceil(Math.sqrt(units.length))
@@ -442,7 +457,11 @@ export default {
         let finalY = point.y
         let attempts = 0
         // Плавающий юнит может быть сдвинут в воду, сухопутному вода в натиске запрещена
-        while ((isOccupied(finalX, finalY, unit.type.radius, store.state.elements, unit.id) || (!unit.canSwim && isWater(map, finalX, finalY))) && attempts < 10) {
+        while (
+          (isOccupied(finalX, finalY, unit.type.radius, store.state.elements, unit.id) ||
+            (!unit.canSwim && isWater(map, finalX, finalY))) &&
+          attempts < 10
+        ) {
           finalX += 20
           finalY += 20
           attempts++
@@ -455,7 +474,7 @@ export default {
       })
 
       // Убираем null из массива заказов
-      const validOrders = orders.filter(order => order !== null)
+      const validOrders = orders.filter((order) => order !== null)
       // И передаем именно validOrders
       store.commit(MUTATIONS.SET_EVENTS, issueOrders(store.state.events, [...attackOrders, ...validOrders], queue))
     },
@@ -468,9 +487,13 @@ export default {
       const player = PLAYER_NATION_ID
       const strengthOf = (group) => store.getters.getNationStrength(group)
       if (strengthOf(nationId) > strengthOf(player)) {
-        const threatened = store.state.nations.some(nation => nation.id !== nationId && nation.id !== player
-          && store.getters.getRelation(nationId, nation.id) === 'enemy'
-          && store.getters.getNationStrength(nation.id) > strengthOf(nationId))
+        const threatened = store.state.nations.some(
+          (nation) =>
+            nation.id !== nationId &&
+            nation.id !== player &&
+            store.getters.getRelation(nationId, nation.id) === 'enemy' &&
+            store.getters.getNationStrength(nation.id) > strengthOf(nationId),
+        )
         if (!threatened) return false
       }
       store.commit(MUTATIONS.SET_RELATION, { a: player, b: nationId, relation: 'ally' })
@@ -484,10 +507,10 @@ export default {
 
     spawn: (store, { buildingId, unitType }) => {
       if (store.state.gameOver) return
-      const building = store.state.elements.find(element => element.id === buildingId)
-      if (!building || !isBuilding(building) ||
-        !building.type.spawns.includes(unitType))
-        return
+      const building = store.state.elements.find((element) => element.id === buildingId)
+      if (!building || !isBuilding(building) || !building.type.spawns.includes(unitType)) return
+      // Создавать юнитов можно только в своих зданиях
+      if (building.group !== PLAYER_NATION_ID) return
       const type = UNIT_TYPES[unitType]
       if (!type) return
       // Проверка ресурсов нации, которой принадлежит здание
@@ -496,20 +519,10 @@ export default {
         return
       }
       // Поиск свободного места для персонажа
-      const point = findSpawnPoint(
-        building,
-        type,
-        store.state.elements,
-        store.state.map
-      )
+      const point = findSpawnPoint(building, type, store.state.elements, store.state.map)
       if (!point) return
       // Создание персонажа
-      const newUnit = createUnit(
-        type,
-        point.x,
-        point.y,
-        building.group
-      )
+      const newUnit = createUnit(type, point.x, point.y, building.group)
       // Добавление персонажа со списанием ресурсов
       store.commit(MUTATIONS.CREATE_PAID_ELEMENT, {
         element: newUnit,
@@ -522,15 +535,10 @@ export default {
       if (store.state.paused || store.state.gameOver) return
       store.commit(MUTATIONS.TICK, delta)
     },
-    // Экшен для самоуничтожения юнита.
-    // Мы не удаляем объект из массива вручную, а просто обнуляем ему здоровье.
-    // Игровой цикл (мутация TICK) сам увидит, что health <= 0, и безопасно удалит его.
+    // Самоуничтожение юнита: мутация обнуляет здоровье, игровой цикл удалит объект
     destroyObject: (store, id) => {
       if (store.state.paused || store.state.gameOver) return
-      const element = store.state.elements.find(el => el.id === id && el.kind === 'unit')
-      if (element) {
-        element.health = 0
-      }
+      store.commit(MUTATIONS.DESTROY_ELEMENT, id)
     },
   },
 }

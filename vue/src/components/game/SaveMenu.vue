@@ -3,8 +3,8 @@
     <div class="save-menu__card">
       <h2>Сохранения</h2>
       <p class="save-menu__hint">
-        Слот хранит весь мир: карту и туман войны, объекты, ресурсы складов, нации и дипломатию,
-        статистику и активные приказы юнитов.
+        Слот хранит весь мир: карту и туман войны, объекты, ресурсы складов, нации и дипломатию, статистику и активные
+        приказы юнитов.
       </p>
       <div class="save-menu__slots">
         <div v-for="item in slots" :key="item.slot" class="save-menu__slot">
@@ -44,7 +44,7 @@ const refresh = () => {
   slots.value = listSaves()
 }
 
-const mapLabel = (item) => item.mapLabel ? `карта ${item.mapLabel}` : ''
+const mapLabel = (item) => (item.mapLabel ? `карта ${item.mapLabel}` : '')
 
 const save = (item) => {
   if (!item.empty && !confirm(`Перезаписать сохранение в слоте ${item.slot + 1}?`)) return

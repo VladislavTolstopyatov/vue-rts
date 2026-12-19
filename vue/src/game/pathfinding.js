@@ -17,7 +17,7 @@ const CLEAR_MARGIN = 4
 // к радиусу или вода (если юнит не плавает). Вода проверяется с тем же запасом: без него
 // срезание углов одобряло отрезки, идущие вплотную к кромке воды, и юнит вставал на границу воды.
 const blocksPath = (x, y, unit, obstacles, clearance, map) => {
-  if (obstacles.some(obstacle => circleOverlapsBuilding(x, y, clearance, obstacle))) return true
+  if (obstacles.some((obstacle) => circleOverlapsBuilding(x, y, clearance, obstacle))) return true
   return !unit.canSwim && isWater(map, x, y, clearance)
 }
 
@@ -66,18 +66,22 @@ export const skipPassedWaypoints = (unit, path, finalPoint, obstacles, map) => {
 
 // Очередь с приоритетом по стоимости f — двоичная куча
 class MinHeap {
-  constructor () { this.items = [] }
+  constructor() {
+    this.items = []
+  }
 
-  get size () { return this.items.length }
+  get size() {
+    return this.items.length
+  }
 
-  swap (a, b) {
+  swap(a, b) {
     const items = this.items
     const tmp = items[a]
     items[a] = items[b]
     items[b] = tmp
   }
 
-  push (item) {
+  push(item) {
     const items = this.items
     items.push(item)
     let index = items.length - 1
@@ -89,7 +93,7 @@ class MinHeap {
     }
   }
 
-  pop () {
+  pop() {
     const items = this.items
     const top = items[0]
     const last = items.pop()
@@ -111,7 +115,12 @@ class MinHeap {
   }
 }
 
-const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+const DIRECTIONS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+]
 
 // Возвращает точки маршрута от позиции юнита к цели (последняя точка — место остановки).
 // Пустой массив — прямая до цели свободна, юнит идёт напрямую.
@@ -140,8 +149,9 @@ export const findPath = (unit, target, obstacles, map) => {
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       const point = cellPoint(i, j)
-      const isCellBlocked = (waterBlocks && isWater(map, point.x, point.y))
-        || obstacles.some(obstacle => circleOverlapsBuilding(point.x, point.y, clearance, obstacle))
+      const isCellBlocked =
+        (waterBlocks && isWater(map, point.x, point.y)) ||
+        obstacles.some((obstacle) => circleOverlapsBuilding(point.x, point.y, clearance, obstacle))
       blocked[toIndex(i, j)] = isCellBlocked ? 1 : 0
     }
   }
@@ -198,9 +208,9 @@ export const findPath = (unit, target, obstacles, map) => {
 
   // Узлы маршрута: точная позиция юнита → центры клеток.
   // Свободную цель заменяем точной точкой клика.
-  const nodes = cells.map((index, position) => position === 0
-    ? { x: unit.x, y: unit.y }
-    : cellPoint(index % cols, Math.floor(index / cols)))
+  const nodes = cells.map((index, position) =>
+    position === 0 ? { x: unit.x, y: unit.y } : cellPoint(index % cols, Math.floor(index / cols)),
+  )
   if (goalFree) {
     const lastPoint = nodes[nodes.length - 1]
     if (isPathClear(lastPoint, target, unit, obstacles, map)) {

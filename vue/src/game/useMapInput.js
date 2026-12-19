@@ -72,8 +72,8 @@ export const useMapInput = (projectedSize, svgRef, callbacks = {}) => {
   // Клавиатура: камера (WASD/стрелки) и действия компонента (Esc, пробел)
   const onKeyDown = (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.target instanceof HTMLElement
-      && event.target.closest('input, textarea, select, [contenteditable]')) return
+    if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))
+      return
     if (callbacks.onKeyDown?.(event)) return
     camera.onKeyDown(event)
   }

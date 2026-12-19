@@ -2,30 +2,25 @@
   <aside class="editor-toolbar">
     <section class="editor-toolbar__section">
       <label class="editor-toolbar__label" for="editor-name">Название сценария</label>
-      <input
-          id="editor-name"
-          type="text"
-          :value="name"
-          @input="emit('update:name', $event.target.value)"
-      >
+      <input id="editor-name" type="text" :value="name" @input="emit('update:name', $event.target.value)" />
     </section>
 
     <section class="editor-toolbar__section">
       <label class="editor-toolbar__label" for="editor-size">Размер карты (секций на сторону)</label>
       <div class="editor-toolbar__row">
         <input
-            id="editor-size"
-            type="number"
-            :min="minSections"
-            :max="maxSections"
-            :value="size"
-            @input="emit('update:size', Number($event.target.value))"
-        >
+          id="editor-size"
+          type="number"
+          :min="minSections"
+          :max="maxSections"
+          :value="size"
+          @input="emit('update:size', Number($event.target.value))"
+        />
         <button type="button" @click="emit('apply-size')">Перестроить</button>
       </div>
       <p class="editor-toolbar__note">
-        Карта N×N секций по {{ gridSize }} единиц: сейчас {{ size }}×{{ size }}.
-        Перестройка стирает местность и убирает объекты вне границ.
+        Карта N×N секций по {{ gridSize }} единиц: сейчас {{ size }}×{{ size }}. Перестройка стирает местность и убирает
+        объекты вне границ.
       </p>
     </section>
 
@@ -35,11 +30,11 @@
       <h4>Местность</h4>
       <div class="editor-toolbar__row">
         <button
-            v-for="type in TERRAIN_TYPES"
-            :key="type"
-            type="button"
-            :class="{ 'editor-toolbar__active': isActive('terrain', type) }"
-            @click="setTool({ kind: 'terrain', value: type })"
+          v-for="type in TERRAIN_TYPES"
+          :key="type"
+          type="button"
+          :class="{ 'editor-toolbar__active': isActive('terrain', type) }"
+          @click="setTool({ kind: 'terrain', value: type })"
         >
           {{ TERRAIN_LABELS[type] }}
         </button>
@@ -47,11 +42,11 @@
       <div class="editor-toolbar__row editor-toolbar__brush">
         <span>Кисть:</span>
         <button
-            v-for="brush in BRUSHES"
-            :key="brush"
-            type="button"
-            :class="{ 'editor-toolbar__active': tool.kind === 'terrain' && tool.brush === brush }"
-            @click="setTool({ kind: 'terrain', brush })"
+          v-for="brush in BRUSHES"
+          :key="brush"
+          type="button"
+          :class="{ 'editor-toolbar__active': tool.kind === 'terrain' && tool.brush === brush }"
+          @click="setTool({ kind: 'terrain', brush })"
         >
           {{ brush }}×{{ brush }}
         </button>
@@ -60,11 +55,11 @@
       <h4>Юниты</h4>
       <div class="editor-toolbar__grid">
         <button
-            v-for="(type, key) in UNIT_TYPES"
-            :key="key"
-            type="button"
-            :class="{ 'editor-toolbar__active': isActive('unit', key) }"
-            @click="setTool({ kind: 'unit', value: key })"
+          v-for="(type, key) in UNIT_TYPES"
+          :key="key"
+          type="button"
+          :class="{ 'editor-toolbar__active': isActive('unit', key) }"
+          @click="setTool({ kind: 'unit', value: key })"
         >
           {{ type.name }}
         </button>
@@ -73,13 +68,13 @@
       <h4>Здания</h4>
       <div class="editor-toolbar__grid editor-toolbar__buildings">
         <button
-            v-for="(type, key) in BUILDING_TYPES"
-            :key="key"
-            type="button"
-            class="editor-toolbar__building"
-            :class="{ 'editor-toolbar__active': isActive('building', key) }"
-            :title="type.name"
-            @click="setTool({ kind: 'building', value: key })"
+          v-for="(type, key) in BUILDING_TYPES"
+          :key="key"
+          type="button"
+          class="editor-toolbar__building"
+          :class="{ 'editor-toolbar__active': isActive('building', key) }"
+          :title="type.name"
+          @click="setTool({ kind: 'building', value: key })"
         >
           <BuildingPreview :type="type" :type-key="key" />
           <span class="editor-toolbar__building-name">{{ type.name }}</span>
@@ -90,11 +85,11 @@
       <h4>Объекты ресурсов</h4>
       <div class="editor-toolbar__grid">
         <button
-            v-for="(type, key) in RESOURCE_TYPES"
-            :key="key"
-            type="button"
-            :class="{ 'editor-toolbar__active': isActive('resource', key) }"
-            @click="setTool({ kind: 'resource', value: key })"
+          v-for="(type, key) in RESOURCE_TYPES"
+          :key="key"
+          type="button"
+          :class="{ 'editor-toolbar__active': isActive('resource', key) }"
+          @click="setTool({ kind: 'resource', value: key })"
         >
           {{ type.name }}
         </button>
@@ -102,31 +97,31 @@
       <div v-if="tool.kind === 'resource'" class="editor-toolbar__row">
         <label for="editor-stock">Запас месторождения:</label>
         <input
-            id="editor-stock"
-            type="number"
-            min="1"
-            :value="resourceStock ?? ''"
-            :placeholder="defaultStock"
-            @input="onStockChange"
-        >
+          id="editor-stock"
+          type="number"
+          min="1"
+          :value="resourceStock ?? ''"
+          :placeholder="defaultStock"
+          @input="onStockChange"
+        />
         <span class="editor-toolbar__note">пусто — {{ defaultStock }}</span>
       </div>
 
       <div class="editor-toolbar__row editor-toolbar__group">
         <label :for="`editor-group`">Группа:</label>
         <input
-            id="editor-group"
-            type="number"
-            min="1"
-            max="8"
-            :value="tool.group"
-            :disabled="!placesWithGroup"
-            @input="onGroupChange"
-        >
+          id="editor-group"
+          type="number"
+          min="1"
+          max="8"
+          :value="tool.group"
+          :disabled="!placesWithGroup"
+          @input="onGroupChange"
+        />
         <button
-            type="button"
-            :class="{ 'editor-toolbar__active': tool.kind === 'erase' }"
-            @click="setTool({ kind: 'erase' })"
+          type="button"
+          :class="{ 'editor-toolbar__active': tool.kind === 'erase' }"
+          @click="setTool({ kind: 'erase' })"
         >
           Ластик
         </button>
@@ -142,11 +137,11 @@
           <label v-for="(type, key) in RESOURCE_TYPES" :key="key" class="editor-toolbar__resource">
             {{ type.material }}
             <input
-                type="number"
-                min="0"
-                :value="resources[group]?.[key] ?? 0"
-                @input="emit('resource-change', { group, key, value: Math.max(0, Number($event.target.value) || 0) })"
-            >
+              type="number"
+              min="0"
+              :value="resources[group]?.[key] ?? 0"
+              @input="emit('resource-change', { group, key, value: Math.max(0, Number($event.target.value) || 0) })"
+            />
           </label>
         </div>
       </div>
@@ -157,11 +152,11 @@
       <div v-for="group in groups" :key="group" class="editor-toolbar__nation">
         <span class="editor-toolbar__dot" :style="{ background: getGroupColor(group) }">Группа {{ group }}</span>
         <input
-            type="text"
-            :placeholder="`Нация ${group}`"
-            :value="nationNames[group] ?? ''"
-            @input="emit('nation-name', { group, value: $event.target.value })"
-        >
+          type="text"
+          :placeholder="`Нация ${group}`"
+          :value="nationNames[group] ?? ''"
+          @input="emit('nation-name', { group, value: $event.target.value })"
+        />
       </div>
       <p class="editor-toolbar__note">Имя нации на карте и в дипломатии; пустое — «Нация N».</p>
     </section>
@@ -170,11 +165,11 @@
       <h3>Условия победы</h3>
       <div class="editor-toolbar__grid">
         <button
-            v-for="(label, mode) in VICTORY_MODES"
-            :key="mode"
-            type="button"
-            :class="{ 'editor-toolbar__active': victory.mode === mode }"
-            @click="emit('victory-mode', mode)"
+          v-for="(label, mode) in VICTORY_MODES"
+          :key="mode"
+          type="button"
+          :class="{ 'editor-toolbar__active': victory.mode === mode }"
+          @click="emit('victory-mode', mode)"
         >
           {{ label }}
         </button>
@@ -182,16 +177,15 @@
       <div v-if="victory.mode === 'economy'" class="editor-toolbar__row editor-toolbar__goal">
         <label for="editor-goal">Цель, золото:</label>
         <input
-            id="editor-goal"
-            type="number"
-            min="1"
-            :value="victory.goal"
-            @input="emit('victory-goal', $event.target.value)"
-        >
+          id="editor-goal"
+          type="number"
+          min="1"
+          :value="victory.goal"
+          @input="emit('victory-goal', $event.target.value)"
+        />
       </div>
       <p class="editor-toolbar__note">
-        Разрушение — осталась одна нация; уничтожение — у всех врагов нет юнитов;
-        экономика — накопить цель золотом.
+        Разрушение — осталась одна нация; уничтожение — у всех врагов нет юнитов; экономика — накопить цель золотом.
       </p>
     </section>
 
@@ -200,9 +194,11 @@
       <div v-for="pair in pairs" :key="pair.key" class="editor-toolbar__relation">
         <span>{{ nationLabel(pair.a) }} — {{ nationLabel(pair.b) }}</span>
         <button
-            type="button"
-            :class="{ 'editor-toolbar__ally': relationOf(pair) === 'ally' }"
-            @click="emit('relation-change', { a: pair.a, b: pair.b, relation: relationOf(pair) === 'ally' ? 'enemy' : 'ally' })"
+          type="button"
+          :class="{ 'editor-toolbar__ally': relationOf(pair) === 'ally' }"
+          @click="
+            emit('relation-change', { a: pair.a, b: pair.b, relation: relationOf(pair) === 'ally' ? 'enemy' : 'ally' })
+          "
         >
           {{ relationOf(pair) === 'ally' ? 'Союзники' : 'Враги' }}
         </button>

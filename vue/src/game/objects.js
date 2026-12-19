@@ -1,5 +1,7 @@
 // Объекты мира: юниты, здания и объекты ресурсов.
 // Характеристики объекта задаются его типом из UNIT_TYPES / BUILDING_TYPES / RESOURCE_TYPES.
+import { isWater } from './terrain.js'
+
 export const OBJECT_KINDS = {
   UNIT: 'unit',
   BUILDING: 'building',
@@ -35,8 +37,8 @@ export const UNIT_TYPES = {
       mode: 'melee',
       damage: 3,
       interval: 2,
-      range: 6
-    }
+      range: 6,
+    },
   },
   // Сила 12: сильный боевой юнит
   MILITIA: {
@@ -158,9 +160,7 @@ export const RESOURCE_TYPES = {
 
 // Пустой набор ресурсов склада: все виды из RESOURCE_TYPES с нулями.
 // Единая точка правды для редактора, сценариев, сейвов и статистики.
-export const createResourceAmounts = () => Object.fromEntries(
-  Object.keys(RESOURCE_TYPES).map(key => [key, 0]),
-)
+export const createResourceAmounts = () => Object.fromEntries(Object.keys(RESOURCE_TYPES).map((key) => [key, 0]))
 
 // Группы игроков: число групп не ограничено. Цвет группы — обводка юнита и флаг на здании.
 // Первые группы берут цвета из списка, следующие — оттенок по номеру группы.
@@ -172,7 +172,9 @@ export const getGroupName = (group) => `Группа ${group}`
 let nextId = 1
 
 // Продолжение нумерации id с сохранённой игры: новые объекты не переиспользуют старые id
-export const setNextElementId = (value) => { nextId = value }
+export const setNextElementId = (value) => {
+  nextId = value
+}
 
 export const createUnit = (type, x, y, group = 1) => ({
   id: nextId++,
@@ -220,8 +222,11 @@ export const isResource = (object) => object.kind === OBJECT_KINDS.RESOURCE
 export const isObstacle = (object) => isBuilding(object) || isResource(object)
 
 // Действующие склады нации: на них хранятся её ресурсы
-export const getNationWarehouses = (elements, nationId) => elements.filter(element =>
-  isBuilding(element) && element.type.storesResources && element.group === nationId && element.health > 0)
+export const getNationWarehouses = (elements, nationId) =>
+  elements.filter(
+    (element) =>
+      isBuilding(element) && element.type.storesResources && element.group === nationId && element.health > 0,
+  )
 
 // Ключ типа объекта в его таблице типов — для сериализации при сохранении игры и сценария.
 // Сравнение по имени: объекты приходят из реактивных хранилищ (Vuex, ref) как прокси,
@@ -236,7 +241,7 @@ export const getTypeKey = (element) => {
   if (element.kind === OBJECT_KINDS.RESOURCE) return element.resourceType ?? null
   const table = TYPE_TABLES[element.kind]
   if (!table || !element.type) return null
-  return Object.keys(table).find(key => table[key].name === element.type.name) ?? null
+  return Object.keys(table).find((key) => table[key].name === element.type.name) ?? null
 }
 
 // Проверка, занята ли точка другим объектом (коллизия). Здания проверяются квадратным
@@ -245,12 +250,12 @@ export const isOccupied = (x, y, radius, elements, ignoreId = null) => {
   // Защита от ошибок: если elements не массив, ничего не проверяем
   if (!Array.isArray(elements)) return false
 
-  return elements.some(el => {
+  return elements.some((el) => {
     if (el.id === ignoreId) return false
     if (el.kind === OBJECT_KINDS.BUILDING) {
       return circleOverlapsBuilding(x, y, radius, el)
     }
-    return Math.hypot(el.x - x, el.y - y) < (el.type.radius + radius)
+    return Math.hypot(el.x - x, el.y - y) < el.type.radius + radius
   })
 }
 
@@ -265,8 +270,6 @@ export const circleOverlapsBuilding = (x, y, radius, building) => {
 // Задевает ли круг юнита в точке (x, y) квадратное основание здания
 const overlapsBuilding = (unit, x, y, building) => circleOverlapsBuilding(x, y, unit.type.radius, building)
 
-import { isWater } from './terrain.js'
-
 // Шаг между кольцами поиска места и число точек на кольце
 const SPAWN_GAP = 6
 const SPAWN_POINTS_PER_RING = 12
@@ -278,15 +281,18 @@ export const findSpawnPoint = (building, unitType, elements, map) => {
   const radius = unitType.radius
   const obstacles = elements.filter(isObstacle)
   const units = elements.filter(isUnit)
-  const isFree = (x, y) => Math.abs(x) <= map.width / 2 && Math.abs(y) <= map.height / 2 && !isWater(map, x, y, radius)
-    && !obstacles.some(other => circleOverlapsBuilding(x, y, radius + 1, other))
-    && !units.some(unit => Math.hypot(unit.x - x, unit.y - y) < unit.type.radius + radius + 2)
+  const isFree = (x, y) =>
+    Math.abs(x) <= map.width / 2 &&
+    Math.abs(y) <= map.height / 2 &&
+    !isWater(map, x, y, radius) &&
+    !obstacles.some((other) => circleOverlapsBuilding(x, y, radius + 1, other)) &&
+    !units.some((unit) => Math.hypot(unit.x - x, unit.y - y) < unit.type.radius + radius + 2)
 
   for (let ring = 0; ring < SPAWN_MAX_RINGS; ring++) {
-    const distance = building.type.size / 2 * Math.SQRT2 + radius + SPAWN_GAP + ring * (radius * 2 + SPAWN_GAP)
+    const distance = (building.type.size / 2) * Math.SQRT2 + radius + SPAWN_GAP + ring * (radius * 2 + SPAWN_GAP)
     for (let index = 0; index < SPAWN_POINTS_PER_RING; index++) {
       const step = Math.ceil(index / 2) * (index % 2 ? 1 : -1)
-      const angle = Math.PI / 4 + step * (2 * Math.PI / SPAWN_POINTS_PER_RING)
+      const angle = Math.PI / 4 + step * ((2 * Math.PI) / SPAWN_POINTS_PER_RING)
       const x = building.x + Math.cos(angle) * distance
       const y = building.y + Math.sin(angle) * distance
       if (isFree(x, y)) return { x, y }
@@ -303,7 +309,11 @@ export const getContact = (unit, target) => {
     const y = Math.max(target.y - half, Math.min(unit.y, target.y + half))
     return { x, y, gap: Math.hypot(unit.x - x, unit.y - y) - unit.type.radius }
   }
-  return { x: target.x, y: target.y, gap: Math.hypot(unit.x - target.x, unit.y - target.y) - unit.type.radius - target.type.radius }
+  return {
+    x: target.x,
+    y: target.y,
+    gap: Math.hypot(unit.x - target.x, unit.y - target.y) - unit.type.radius - target.type.radius,
+  }
 }
 
 // Точка подхода к цели с запасом в несколько единиц до предела дальности атаки
@@ -313,8 +323,8 @@ export const getAttackPosition = (unit, contact) => {
   const { range } = unit.type.attack
   const approach = contact.gap - range + Math.min(range / 2, 4)
   return {
-    x: unit.x + (contact.x - unit.x) / distance * approach,
-    y: unit.y + (contact.y - unit.y) / distance * approach,
+    x: unit.x + ((contact.x - unit.x) / distance) * approach,
+    y: unit.y + ((contact.y - unit.y) / distance) * approach,
   }
 }
 
@@ -347,11 +357,9 @@ export const stepToward = (unit, target, delta, buildings) => {
 
   const step = unit.type.speed * delta
   const reached = distance <= step
-  const next = reached
-    ? target
-    : { x: unit.x + (dx / distance) * step, y: unit.y + (dy / distance) * step }
+  const next = reached ? target : { x: unit.x + (dx / distance) * step, y: unit.y + (dy / distance) * step }
 
-  if (buildings.some(building => overlapsBuilding(unit, next.x, next.y, building))) {
+  if (buildings.some((building) => overlapsBuilding(unit, next.x, next.y, building))) {
     return { status: MOVE_RESULT.BLOCKED, remaining: 0 }
   }
 

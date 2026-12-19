@@ -1,40 +1,40 @@
 <template>
   <div
-      class="game-map"
-      @mousedown="onMouseDown"
-      @click.capture="onClickCapture"
-      @click="onBackgroundClick"
-      @contextmenu.prevent
-      @wheel.prevent="onWheel"
-      @mouseleave="mouse = null"
+    class="game-map"
+    @mousedown="onMouseDown"
+    @click.capture="onClickCapture"
+    @click="onBackgroundClick"
+    @contextmenu.prevent
+    @wheel.prevent="onWheel"
+    @mouseleave="mouse = null"
   >
     <svg
-        ref="svgRef"
-        class="game-map__world"
-        :width="projected.width"
-        :height="projected.height"
-        :viewBox="viewBox"
-        role="group"
-        aria-labelledby="map-title map-description"
-        @contextmenu.prevent="onContextMenu"
+      ref="svgRef"
+      class="game-map__world"
+      :width="projected.width"
+      :height="projected.height"
+      :viewBox="viewBox"
+      role="group"
+      aria-labelledby="map-title map-description"
+      @contextmenu.prevent="onContextMenu"
     >
       <title id="map-title">Координатная карта RTS</title>
       <desc id="map-description">
-        Изометрическая карта. Начало координат в центре мира, X растёт вправо-вниз, Y — влево-вниз.
-        Светлые линии — оси, ромбовидная сетка с шагом {{ map.gridSize }} мировых единиц.
+        Изометрическая карта. Начало координат в центре мира, X растёт вправо-вниз, Y — влево-вниз. Светлые линии — оси,
+        ромбовидная сетка с шагом {{ map.gridSize }} мировых единиц.
       </desc>
 
       <polygon :points="outline" fill="#354c2e" stroke="#b9cba5" stroke-width="2" />
       <path :d="waterPath" fill="#3b82f6" stroke="#2563eb" stroke-width="1" />
       <line
-          v-for="(line, index) in gridLines"
-          :key="index"
-          :x1="line.start.x"
-          :y1="line.start.y"
-          :x2="line.end.x"
-          :y2="line.end.y"
-          :stroke="line.isAxis ? '#b9cba5' : '#66805b'"
-          :stroke-width="line.isAxis ? 2 : 1"
+        v-for="(line, index) in gridLines"
+        :key="index"
+        :x1="line.start.x"
+        :y1="line.start.y"
+        :x2="line.end.x"
+        :y2="line.end.y"
+        :stroke="line.isAxis ? '#b9cba5' : '#66805b'"
+        :stroke-width="line.isAxis ? 2 : 1"
       />
       <circle cx="0" cy="0" r="4" fill="#f0f4e7" />
       <g fill="#f0f4e7" font-size="14">
@@ -66,17 +66,9 @@ import {
 import { getFogPaths } from '@/game/fogOfWar.js'
 import { useMapInput } from '@/game/useMapInput.js'
 
-const emit = defineEmits([
-  'tick',
-  'command',
-  'background-click',
-  'select-area',
-  'cancel',
-  'toggle-pause',
-  'build-here',
-])
+const emit = defineEmits(['tick', 'command', 'background-click', 'select-area', 'cancel', 'toggle-pause', 'build-here'])
 const props = defineProps({
-  buildMode: { type: String, default: null }
+  buildMode: { type: String, default: null },
 })
 
 const store = useStore()
@@ -153,7 +145,7 @@ const { camera, viewBox, mouse, toSvgPoint, onMouseDown, onWheel } = useMapInput
       }
       // Блокирует click после рамки, чтобы он не сбросил выбор
       suppressClick = true
-      window.setTimeout(() => suppressClick = false, 0)
+      window.setTimeout(() => (suppressClick = false), 0)
     }
     selectionStart.value = null
     isSelecting.value = false
@@ -180,9 +172,13 @@ const onClickCapture = (event) => {
 
 // При запуске сценария (и «Заново») камера встаёт на базу группы 1
 const homeView = computed(() => store.getters['game/getHomeView'])
-watch(homeView, (view) => {
-  camera.setView(view.x, view.y)
-}, { immediate: true })
+watch(
+  homeView,
+  (view) => {
+    camera.setView(view.x, view.y)
+  },
+  { immediate: true },
+)
 
 const onBackgroundClick = (event) => {
   if (props.buildMode) {

@@ -54,29 +54,36 @@ export const createAttackEvent = (elementId, linkId, order, targetId) => ({
   path: null,
 })
 
-const chainOf = (events, elementId) => events
-  .filter(event => event.elementId === elementId)
-  .sort((a, b) => a.order - b.order)
+const chainOf = (events, elementId) =>
+  events.filter((event) => event.elementId === elementId).sort((a, b) => a.order - b.order)
 
 // queue: дописать приказ в текущую цепочку. Иначе прежние события этих юнитов заменяются.
 export const issueOrders = (events, orders, queue) => {
-  const elementIds = new Set(orders.map(order => order.elementId))
-  const next = queue ? events.slice() : events.filter(event => !elementIds.has(event.elementId))
+  const elementIds = new Set(orders.map((order) => order.elementId))
+  const next = queue ? events.slice() : events.filter((event) => !elementIds.has(event.elementId))
 
-  orders.forEach(order => {
+  orders.forEach((order) => {
     const chain = chainOf(next, order.elementId)
     const linkId = chain.length ? chain[0].linkId : nextLinkId++
     const orderIndex = chain.reduce((max, event) => Math.max(max, event.order), -1) + 1
     if (order.type === EVENT_TYPES.GATHER) {
       next.push({
-        id: nextEventId++, type: EVENT_TYPES.GATHER, elementId: order.elementId,
-        linkId, order: orderIndex, targetId: order.targetId, path: null, gatherTime: 0,
+        id: nextEventId++,
+        type: EVENT_TYPES.GATHER,
+        elementId: order.elementId,
+        linkId,
+        order: orderIndex,
+        targetId: order.targetId,
+        path: null,
+        gatherTime: 0,
       })
       return
     }
-    next.push(order.targetId
-      ? createAttackEvent(order.elementId, linkId, orderIndex, order.targetId)
-      : createMoveEvent(order.elementId, linkId, orderIndex, order.x, order.y))
+    next.push(
+      order.targetId
+        ? createAttackEvent(order.elementId, linkId, orderIndex, order.targetId)
+        : createMoveEvent(order.elementId, linkId, orderIndex, order.x, order.y),
+    )
   })
 
   return next
@@ -138,15 +145,15 @@ export const nextFrame = (elements, events, delta, map, statistics) => {
   if (!events.length || delta <= 0) return events
 
   const obstacles = elements.filter(isObstacle)
-  const byId = new Map(elements.map(element => [element.id, element]))
+  const byId = new Map(elements.map((element) => [element.id, element]))
   const removeIds = new Set()
 
-  const elementIds = new Set(events.map(event => event.elementId))
-  elementIds.forEach(elementId => {
+  const elementIds = new Set(events.map((event) => event.elementId))
+  elementIds.forEach((elementId) => {
     const element = byId.get(elementId)
     const chain = chainOf(events, elementId)
     if (!element || !isUnit(element) || element.health <= 0) {
-      chain.forEach(event => removeIds.add(event.id))
+      chain.forEach((event) => removeIds.add(event.id))
       return
     }
 
@@ -154,15 +161,7 @@ export const nextFrame = (elements, events, delta, map, statistics) => {
     for (let index = 0; index < chain.length && time > 0; index++) {
       const event = chain[index]
       if (event.type === EVENT_TYPES.GATHER) {
-        const remaining = gatherFrame(
-          element,
-          byId.get(event.targetId),
-          event,
-          time,
-          obstacles,
-          map,
-          statistics
-        )
+        const remaining = gatherFrame(element, byId.get(event.targetId), event, time, obstacles, map, statistics)
         if (remaining === 0) return
         removeIds.add(event.id)
         if (remaining !== null) time = remaining
@@ -176,7 +175,7 @@ export const nextFrame = (elements, events, delta, map, statistics) => {
           continue
         }
         if (!attackFrame(element, target, event, time, obstacles, map, statistics)) {
-          chain.slice(index).forEach(item => removeIds.add(item.id))
+          chain.slice(index).forEach((item) => removeIds.add(item.id))
         }
         return
       }
@@ -185,13 +184,13 @@ export const nextFrame = (elements, events, delta, map, statistics) => {
       skipPassedWaypoints(element, event.path, event, obstacles, map)
 
       // Точки маршрута внутри одного события: дойдя до очередной, сразу идём к следующей
-      for (; ;) {
+      for (;;) {
         const waypoint = event.path.length ? event.path[0] : event
         const result = stepToward(element, waypoint, time, obstacles)
         if (result.status === MOVE_RESULT.MOVING) return
 
         if (result.status === MOVE_RESULT.BLOCKED) {
-          chain.slice(index).forEach(item => removeIds.add(item.id))
+          chain.slice(index).forEach((item) => removeIds.add(item.id))
           return
         }
 
@@ -207,5 +206,5 @@ export const nextFrame = (elements, events, delta, map, statistics) => {
   })
 
   if (!removeIds.size) return events
-  return events.filter(event => !removeIds.has(event.id))
+  return events.filter((event) => !removeIds.has(event.id))
 }

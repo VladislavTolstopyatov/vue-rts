@@ -1,15 +1,15 @@
 <template>
   <g
-      :data-element-id="resource.remembered ? null : resource.id"
-      :transform="`translate(${position.x} ${position.y})`"
-      :role="resource.remembered ? null : 'button'"
-      :aria-label="resource.type.name"
-      :aria-pressed="resource.remembered ? null : selected"
-      :tabindex="resource.remembered ? -1 : 0"
-      :pointer-events="resource.remembered ? 'none' : 'auto'"
-      @click.stop="selectResource($event)"
-      @keydown.enter.stop.prevent="selectResource()"
-      @keydown.space.stop.prevent="selectResource()"
+    :data-element-id="resource.remembered ? null : resource.id"
+    :transform="`translate(${position.x} ${position.y})`"
+    :role="resource.remembered ? null : 'button'"
+    :aria-label="resource.type.name"
+    :aria-pressed="resource.remembered ? null : selected"
+    :tabindex="resource.remembered ? -1 : 0"
+    :pointer-events="resource.remembered ? 'none' : 'auto'"
+    @click.stop="selectResource($event)"
+    @keydown.enter.stop.prevent="selectResource()"
+    @keydown.space.stop.prevent="selectResource()"
   >
     <ellipse cx="0" cy="0" rx="24" ry="9" fill="#263c24" :stroke="selected ? '#ffe08a' : 'none'" />
     <g v-if="resource.resourceType === 'wood'">
@@ -22,7 +22,13 @@
       <path d="M 1,-18 L 9,-12 L 22,-15 M 9,-12 L 7,3" fill="none" />
     </g>
     <!-- Остаток запаса месторождения: только у видимого, у «воспоминания» его нет -->
-    <HealthBar v-if="!resource.remembered" :health="resource.stock" :max-health="resource.type.stock" :y="-52" :width="36" />
+    <HealthBar
+      v-if="!resource.remembered"
+      :health="resource.stock"
+      :max-health="resource.type.stock"
+      :y="-52"
+      :width="36"
+    />
   </g>
 </template>
 
