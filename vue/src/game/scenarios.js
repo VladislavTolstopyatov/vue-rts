@@ -146,7 +146,7 @@ const createCircleOfGroups = (count, radius) =>
 SCENARIOS.push({
   id: 'sixway',
   name: 'Шесть наций',
-  description: 'Шесть наций по кругу. Для победы накопите 200 золота на складах своей нации.',
+  description: 'Шесть наций по кругу. Для победы добудьте 200 золота за сессию.',
   nations: Array.from({ length: 6 }, (_, index) => ({ id: index + 1, name: `Нация ${index + 1}` })),
   victory: { mode: 'economy', goal: 200 },
   goldDepositStock: 100,
@@ -195,21 +195,10 @@ const createEconomyElements = (elements, scenario) =>
       ]
     })
 
-// Золото на складах наций — стартовый счётчик экономической победы. Ресурсы группы без
-// склада в игре недоступны, поэтому и победе не помогают.
-const warehouseGold = (elements) => {
-  const gold = {}
-  for (const element of elements) {
-    if (!element.type?.storesResources) continue
-    gold[element.group] = (gold[element.group] ?? 0) + (element.storedResources.gold ?? 0)
-  }
-  return gold
-}
-
 // Нации и дипломатия сценария: нации объявлены в нём либо выведены из групп на карте,
 // отношения по умолчанию — каждая пара «враги» (сценарий может переопределить пары);
-// плюс режим победы и золото наций
-const createScenarioPolitics = (scenario, groups, elements) => {
+// плюс режим победы и накопленное за сессию золото наций
+const createScenarioPolitics = (scenario, groups) => {
   const nations = (
     scenario.nations?.length ? scenario.nations : [...groups].map((id) => ({ id, name: `Нация ${id}` }))
   ).map((nation) => createNation(nation.id, nation.name))
@@ -218,8 +207,8 @@ const createScenarioPolitics = (scenario, groups, elements) => {
     relations: { ...createRelations(nations.map((nation) => nation.id)), ...(scenario.relations ?? {}) },
     // Режим победы сценария (destruction/extermination/economy) и порог золота для economy
     victory: scenario.victory ?? { mode: 'destruction' },
-    // Накопленное золото наций: стартовое золото со складов + доставленное (дозаполняется в TICK)
-    gold: warehouseGold(elements),
+    // Золото за сессию: стартует с нуля, растёт от доставки на склад и продаж на рынке
+    gold: Object.fromEntries(nations.map((nation) => [nation.id, 0])),
   }
 }
 
@@ -252,7 +241,7 @@ const createCustomState = (scenario) => {
     scenarioId: scenario.id,
     scenarioName: scenario.name,
     startedGroups: groups.size,
-    ...createScenarioPolitics(scenario, groups, elements),
+    ...createScenarioPolitics(scenario, groups),
     // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
     homeView: createHomeView(elements, map.gridSize),
     elements,
@@ -279,7 +268,7 @@ export const createScenarioState = (id) => {
     scenarioName: scenario.name,
     // Сколько групп было на карте при запуске; конец игры проверяется только если их было несколько
     startedGroups: groups.size,
-    ...createScenarioPolitics(scenario, groups, allElements),
+    ...createScenarioPolitics(scenario, groups),
     // Точка экрана, на которую камера встаёт при запуске сценария — центр базы группы 1
     homeView: createHomeView(elements, GRID_SIZE),
     elements: allElements,

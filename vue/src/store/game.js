@@ -116,7 +116,7 @@ const nationUnitCount = (state, group) =>
 // - destruction (по умолчанию): осталась одна нация — все вражеские персонажи и здания уничтожены
 // - extermination: у всех вражеских наций не осталось персонажей; поражение — у нации игрока
 //   не осталось юнитов (побеждает враг с наибольшим отрядом)
-// - economy: первая нация, накопившая goal золота; поражение — то же, что в уничтожении
+// - economy: первая нация, добывшая за сессию goal золота; поражение — то же, что в уничтожении
 const detectGameOver = (state) => {
   if (state.gameOver) return null
   const mode = state.victory?.mode ?? 'destruction'
@@ -282,9 +282,8 @@ export default {
       if (!spendResources(state.elements, nationId, { [from]: amount })) return
       const warehouse = state.elements.find((element) => element.id === warehouseId)
       warehouse.storedResources[to] += received
-      // Экономическая победа учитывает изменение запаса золота при обмене.
-      const goldDelta = (to === 'gold' ? received : 0) - (from === 'gold' ? amount : 0)
-      if (goldDelta) addGold(state, { nationId, amount: goldDelta })
+      // Экономическая победа считает золото, полученное за сессию: траты его не уменьшают
+      if (to === 'gold') addGold(state, { nationId, amount: received })
     },
     // Полная замена состояния сохранённой игры
     [MUTATIONS.RESTORE]: (state, restored) => {
