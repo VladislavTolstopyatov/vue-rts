@@ -227,19 +227,16 @@ export const updateFog = (state) => {
       fog.buildings[id] = record
     }
   })
-
-  const selected = state.selectedIds.filter((id) =>
-    elements.some((object) => object.id === id && canSeeObject(state, object)),
-  )
-
-  if (selected.length !== state.selectedIds.length) {
-    state.selectedIds = selected
-  }
 }
 
 export const initializeFog = (state, saved) => {
   state.fog = deserializeFog(state.map, saved)
   updateFog(state)
+
+  state.selectedIds = state.selectedIds.filter((id) =>
+    state.elements.some((object) => object.id === id && canSeeObject(state, object)),
+  )
+
   return state
 }
 
