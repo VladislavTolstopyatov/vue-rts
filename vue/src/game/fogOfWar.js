@@ -208,16 +208,17 @@ export const updateFog = (state) => {
 
   const seenIds = new Set(seen.map((object) => object.id))
 
-  // Удаляем отсутствующие здания на видимой территории
-  Object.values(fog.buildings).forEach((record) => {
-    if (
-      !seenIds.has(record.id) &&
-      BUILDING_TYPES[record.typeKey] &&
-      isVisible(map, fog, restoreMemory(record))
-    ) {
-      delete fog.buildings[record.id]
+  // Удаляем недействительные записи и отсутствующие здания
+  for (const [id, record] of Object.entries(fog.buildings)) {
+    if (!Object.hasOwn(BUILDING_TYPES, record.typeKey)) {
+      delete fog.buildings[id]
+      continue
     }
-  })
+
+    if (!seenIds.has(record.id) && isVisible(map, fog, restoreMemory(record))) {
+      delete fog.buildings[id]
+    }
+  }
 
   // Обновляем память обнаруженных зданий
   seen.forEach(({ id, x, y, group, health, ...rest }) => {
