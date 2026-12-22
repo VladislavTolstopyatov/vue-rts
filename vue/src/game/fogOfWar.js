@@ -6,6 +6,21 @@ import { PLAYER_NATION_ID } from './nations.js'
 // Радиус видимости по умолчанию
 const DEFAULT_SIGHT = 5
 
+const visibilityBuffers = new WeakMap()
+// Получаем временный массив видимости
+const getVisibilityBuffer = (fog) => {
+  let buffer = visibilityBuffers.get(fog)
+
+  if (!buffer || buffer.length !== fog.visible.length) {
+    buffer = new Array(fog.visible.length).fill(false)
+    visibilityBuffers.set(fog, buffer)
+  } else {
+    buffer.fill(false)
+  }
+
+  return buffer
+}
+
 const own = (object) => object.group === PLAYER_NATION_ID
 
 const cellIndex = (map, col, row) => {
@@ -64,6 +79,7 @@ export const deserializeFog = (map, saved) => {
     explored,
     visible: new Array(cellCount).fill(false),
     buildings,
+    version: 0,
   }
 }
 
@@ -126,7 +142,7 @@ export const rememberedBuildings = (state) => {
 
 export const updateFog = (state) => {
   const { map, fog, elements } = state
-  const visible = new Array(fog.visible.length).fill(false)
+  const visible = getVisibilityBuffer(fog)
 
   const observers = elements.filter(
     (object) => own(object) && (isUnit(object) || isBuilding(object)),
@@ -153,13 +169,25 @@ export const updateFog = (state) => {
       }
     }
   })
+  
+  let visibilityChanged = false
 
-  // Не обновляем массивы, если область видимости не изменилась
-  const visibilityChanged = visible.some((value, index) => value !== fog.visible[index])
+  // Обновляем только изменившиеся клетки
+  for (let index = 0; index < visible.length; index++) {
+    if (fog.visible[index] !== visible[index]) {
+      fog.visible[index] = visible[index]
+      visibilityChanged = true
+    }
 
+    if (visible[index] && !fog.explored[index]) {
+      fog.explored[index] = true
+      visibilityChanged = true
+    }
+  }
+
+  // Увеличиваем версию при изменении видимости
   if (visibilityChanged) {
-    fog.visible = visible
-    fog.explored = fog.explored.map((value, index) => value || visible[index])
+    fog.version++
   }
 
   const seen = elements.filter(
