@@ -124,13 +124,24 @@ export const isExplored = (map, fog, object) => {
   return forEachFootprintCell(map, object, (index) => fog.explored[index])
 }
 
+const memoryCache = new WeakMap()
+
+// Повторно используем объект запомненного здания
 const restoreMemory = (record) => {
-  return {
-    ...record,
-    kind: 'building',
-    type: BUILDING_TYPES[record.typeKey],
-    remembered: true,
+  let object = memoryCache.get(record)
+
+  if (!object) {
+    object = {
+      ...record,
+      kind: 'building',
+      type: BUILDING_TYPES[record.typeKey],
+      remembered: true,
+    }
+
+    memoryCache.set(record, object)
   }
+
+  return object
 }
 
 export const rememberedBuildings = (state) => {
