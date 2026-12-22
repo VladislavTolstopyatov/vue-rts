@@ -93,7 +93,8 @@ const forEachFootprintCell = (map, object, callback) => {
 
   for (let row = first.row; row <= last.row; row++) {
     for (let col = first.col; col <= last.col; col++) {
-      if (callback(cellIndex(map, col, row))) {
+      const index = cellIndex(map, col, row)
+      if (index !== -1 && callback(index)) {
         return true
       }
     }
