@@ -3,120 +3,267 @@ import { worldToScreen } from './map.js'
 import { BUILDING_TYPES, getTypeKey, isBuilding, isUnit, isResource } from './objects.js'
 import { PLAYER_NATION_ID } from './nations.js'
 
-// Радиус видимости в клетках сетки задаётся типом объекта (sight в objects.js)
+// Радиус видимости по умолчанию
 const DEFAULT_SIGHT = 5
+
 const own = (object) => object.group === PLAYER_NATION_ID
-const cellIndex = (map, col, row) =>
-  col >= 0 && row >= 0 && col < map.terrain.cols && row < map.terrain.rows ? row * map.terrain.cols + col : -1
 
-export const createFog = (map, saved) => ({
-  explored:
-    saved?.explored?.length === map.terrain.cells.length
-      ? [...saved.explored]
-      : new Array(map.terrain.cells.length).fill(false),
-  visible: new Array(map.terrain.cells.length).fill(false),
-  buildings: { ...saved?.buildings },
-})
+const cellIndex = (map, col, row) => {
+  if (
+    col >= 0 &&
+    row >= 0 &&
+    col < map.terrain.cols &&
+    row < map.terrain.rows
+  ) {
+    return row * map.terrain.cols + col
+  }
 
-// Обход клеток основания объекта: здание занимает квадрат, остальные — точку.
-// callback(index) возвращает true, если клетка подошла (обход прекращается).
+  return -1
+}
+
+// Сохраняем разведанные клетки и память зданий
+export const serializeFog = (fog) => {
+  const buildings = Object.fromEntries(
+    Object.entries(fog.buildings).map(([id, record]) => [id, { ...record }]),
+  )
+
+  return {
+    explored: [...fog.explored],
+    buildings,
+  }
+}
+
+// Восстанавливаем туман из сохранения
+export const deserializeFog = (map, saved) => {
+  const cellCount = map.terrain.cells.length
+  let explored
+
+  if (Array.isArray(saved?.explored) && saved.explored.length === cellCount) {
+    explored = saved.explored.map(Boolean)
+  } else {
+    explored = new Array(cellCount).fill(false)
+  }
+
+  const buildings = {}
+
+  // Проверяем сохраненные данные зданий
+  for (const [id, record] of Object.entries(saved?.buildings ?? {})) {
+    if (
+      record &&
+      Number.isSafeInteger(record.id) &&
+      String(record.id) === id &&
+      Number.isFinite(record.x) &&
+      Number.isFinite(record.y) &&
+      Object.hasOwn(BUILDING_TYPES, record.typeKey)
+    ) {
+      buildings[id] = { ...record }
+    }
+  }
+
+  return {
+    explored,
+    visible: new Array(cellCount).fill(false),
+    buildings,
+  }
+}
+
+// Поддержка существующих вызовов createFog
+export const createFog = deserializeFog
+
 const forEachFootprintCell = (map, object, callback) => {
   const half = isBuilding(object) ? object.type.size / 2 : 0
   const first = worldToCell(map, object.x - half, object.y - half)
   const last = worldToCell(map, object.x + half, object.y + half)
+
   for (let row = first.row; row <= last.row; row++) {
     for (let col = first.col; col <= last.col; col++) {
-      if (callback(cellIndex(map, col, row))) return true
+      if (callback(cellIndex(map, col, row))) {
+        return true
+      }
     }
   }
+
   return false
 }
 
-// Здание обнаружено, если видна хотя бы одна клетка его основания.
-export const isVisible = (map, fog, object) => forEachFootprintCell(map, object, (index) => fog.visible[index])
+// Здание обнаружено, если видна хотя бы одна клетка его основания
+export const isVisible = (map, fog, object) => {
+  return forEachFootprintCell(map, object, (index) => fog.visible[index])
+}
 
-export const canSeeObject = (state, object) => own(object) || isVisible(state.map, state.fog, object)
+export const canSeeObject = (state, object) => {
+  return own(object) || isVisible(state.map, state.fog, object)
+}
 
-// Месторождения остаются видны и на разведанной, но не видимой сейчас территории:
-// запас в них не меняется, пока к ним нельзя подойти. Юниты и здания так не «запоминаются».
-export const canRenderObject = (state, object) =>
-  canSeeObject(state, object) || (isResource(object) && isExplored(state.map, state.fog, object))
+// Месторождения видны и на ранее разведанной территории
+export const canRenderObject = (state, object) => {
+  return (
+    canSeeObject(state, object) ||
+    (isResource(object) && isExplored(state.map, state.fog, object))
+  )
+}
 
-// Здание попадает в разведанную область, если открыта хотя бы одна клетка его основания.
-export const isExplored = (map, fog, object) => forEachFootprintCell(map, object, (index) => fog.explored[index])
+// Здание находится в разведанной области, если открыта хотя бы одна клетка основания
+export const isExplored = (map, fog, object) => {
+  return forEachFootprintCell(map, object, (index) => fog.explored[index])
+}
 
-const restoreMemory = (record) => ({
-  ...record,
-  kind: 'building',
-  type: BUILDING_TYPES[record.typeKey],
-  remembered: true,
-})
-export const rememberedBuildings = (state) =>
-  Object.values(state.fog.buildings)
+const restoreMemory = (record) => {
+  return {
+    ...record,
+    kind: 'building',
+    type: BUILDING_TYPES[record.typeKey],
+    remembered: true,
+  }
+}
+
+export const rememberedBuildings = (state) => {
+  return Object.values(state.fog.buildings)
     .filter((record) => BUILDING_TYPES[record.typeKey])
     .map(restoreMemory)
     .filter((object) => !isVisible(state.map, state.fog, object))
+}
 
 export const updateFog = (state) => {
   const { map, fog, elements } = state
   const visible = new Array(fog.visible.length).fill(false)
-  elements
-    .filter((object) => own(object) && (isUnit(object) || isBuilding(object)))
-    .forEach((object) => {
-      const radius = (object.type.sight ?? DEFAULT_SIGHT) * map.gridSize
-      const first = worldToCell(map, object.x - radius, object.y - radius)
-      const last = worldToCell(map, object.x + radius, object.y + radius)
-      for (let row = Math.max(0, first.row); row <= Math.min(last.row, map.terrain.rows - 1); row++) {
-        for (let col = Math.max(0, first.col); col <= Math.min(last.col, map.terrain.cols - 1); col++) {
-          const point = cellToWorld(map, col, row)
-          if (Math.hypot(point.x - object.x, point.y - object.y) <= radius) visible[cellIndex(map, col, row)] = true
+
+  const observers = elements.filter(
+    (object) => own(object) && (isUnit(object) || isBuilding(object)),
+  )
+
+  observers.forEach((object) => {
+    const radius = (object.type.sight ?? DEFAULT_SIGHT) * map.gridSize
+    const first = worldToCell(map, object.x - radius, object.y - radius)
+    const last = worldToCell(map, object.x + radius, object.y + radius)
+
+    const firstRow = Math.max(0, first.row)
+    const lastRow = Math.min(last.row, map.terrain.rows - 1)
+    const firstCol = Math.max(0, first.col)
+    const lastCol = Math.min(last.col, map.terrain.cols - 1)
+
+    for (let row = firstRow; row <= lastRow; row++) {
+      for (let col = firstCol; col <= lastCol; col++) {
+        const point = cellToWorld(map, col, row)
+        const distance = Math.hypot(point.x - object.x, point.y - object.y)
+
+        if (distance <= radius) {
+          visible[cellIndex(map, col, row)] = true
         }
       }
-    })
-  // Не обновляем реактивные массивы, если область видимости не изменилась.
-  if (visible.some((value, index) => value !== fog.visible[index])) {
+    }
+  })
+
+  // Не обновляем массивы, если область видимости не изменилась
+  const visibilityChanged = visible.some((value, index) => value !== fog.visible[index])
+
+  if (visibilityChanged) {
     fog.visible = visible
     fog.explored = fog.explored.map((value, index) => value || visible[index])
   }
-  const seen = elements.filter((object) => isBuilding(object) && !own(object) && canSeeObject(state, object))
+
+  const seen = elements.filter(
+    (object) => isBuilding(object) && !own(object) && canSeeObject(state, object),
+  )
+
   const seenIds = new Set(seen.map((object) => object.id))
+
+  // Удаляем отсутствующие здания на видимой территории
   Object.values(fog.buildings).forEach((record) => {
-    if (!seenIds.has(record.id) && BUILDING_TYPES[record.typeKey] && isVisible(map, fog, restoreMemory(record)))
+    if (
+      !seenIds.has(record.id) &&
+      BUILDING_TYPES[record.typeKey] &&
+      isVisible(map, fog, restoreMemory(record))
+    ) {
       delete fog.buildings[record.id]
+    }
   })
+
+  // Обновляем память обнаруженных зданий
   seen.forEach(({ id, x, y, group, health, ...rest }) => {
-    const record = { id, x, y, group, health, typeKey: getTypeKey(rest) }
+    const record = {
+      id,
+      x,
+      y,
+      group,
+      health,
+      typeKey: getTypeKey(rest),
+    }
+
     const previous = fog.buildings[id]
-    if (!previous || Object.keys(record).some((key) => record[key] !== previous[key])) fog.buildings[id] = record
+
+    if (
+      !previous ||
+      Object.keys(record).some((key) => record[key] !== previous[key])
+    ) {
+      fog.buildings[id] = record
+    }
   })
+
   const selected = state.selectedIds.filter((id) =>
     elements.some((object) => object.id === id && canSeeObject(state, object)),
   )
-  if (selected.length !== state.selectedIds.length) state.selectedIds = selected
+
+  if (selected.length !== state.selectedIds.length) {
+    state.selectedIds = selected
+  }
 }
 
 export const initializeFog = (state, saved) => {
-  state.fog = createFog(state.map, saved)
+  state.fog = deserializeFog(state.map, saved)
   updateFog(state)
   return state
 }
 
-// Объединяем соседние клетки строки в один ромбовидный участок SVG.
+// Объединяем соседние клетки строки в один ромбовидный участок SVG
 export const getFogPaths = (map, fog) => {
   const paths = { unknown: '', explored: '' }
   const { cols, rows } = map.terrain
-  const status = (index) => (fog.visible[index] ? null : fog.explored[index] ? 'explored' : 'unknown')
+
+  const status = (index) => {
+    if (fog.visible[index]) {
+      return null
+    }
+
+    if (fog.explored[index]) {
+      return 'explored'
+    }
+
+    return 'unknown'
+  }
+
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols;) {
       const kind = status(row * cols + col)
       const start = col++
-      if (!kind) continue
-      while (col < cols && status(row * cols + col) === kind) col++
-      const point = (c, r) =>
-        worldToScreen(c * map.gridSize - map.width / 2, r * map.gridSize - map.height / 2, map.gridSize)
-      const corners = [point(start, row), point(col, row), point(col, row + 1), point(start, row + 1)]
-      paths[kind] += `M${corners.map(({ x, y }) => `${x},${y}`).join('L')}Z`
+
+      if (!kind) {
+        continue
+      }
+
+      while (col < cols && status(row * cols + col) === kind) {
+        col++
+      }
+
+      const point = (c, r) => {
+        return worldToScreen(
+          c * map.gridSize - map.width / 2,
+          r * map.gridSize - map.height / 2,
+          map.gridSize,
+        )
+      }
+
+      const corners = [
+        point(start, row),
+        point(col, row),
+        point(col, row + 1),
+        point(start, row + 1),
+      ]
+
+      const coordinates = corners.map(({ x, y }) => `${x},${y}`)
+      paths[kind] += `M${coordinates.join('L')}Z`
     }
   }
+
   return paths
 }
