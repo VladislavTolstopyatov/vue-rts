@@ -1,4 +1,3 @@
-
 // Сохранения игры в нескольких слотах localStorage
 // Снимок хранит карту, объекты, события, маршруты, выбор,
 // состояние игры и ресурсы групп
@@ -124,11 +123,7 @@ const readSlot = (slot) => {
     return { status: 'corrupt', snapshot: null }
   }
 
-  if (
-    !isObject(snapshot) ||
-    !Number.isInteger(snapshot.version) ||
-    snapshot.version < MIN_SAVE_VERSION
-  ) {
+  if (!isObject(snapshot) || !Number.isInteger(snapshot.version) || snapshot.version < MIN_SAVE_VERSION) {
     return { status: 'corrupt', snapshot: null }
   }
 
@@ -296,9 +291,7 @@ const restoreElement = (row) => {
 
 // Восстанавливаем ресурсы каждой группы
 const normalizeResources = (resources = {}) => {
-  return Object.fromEntries(
-    Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]),
-  )
+  return Object.fromEntries(Object.entries(resources).map(([group, amounts]) => [group, normalizeAmounts(amounts)]))
 }
 
 export const serializeGame = (state) => {
@@ -348,11 +341,7 @@ export const deserializeGame = (snapshot) => {
     width: snapshot.map.width,
     height: snapshot.map.height,
     gridSize: snapshot.map.gridSize,
-    terrain: decodeTerrain(
-      snapshot.map.terrain.codes,
-      snapshot.map.terrain.cols,
-      snapshot.map.terrain.rows,
-    ),
+    terrain: decodeTerrain(snapshot.map.terrain.codes, snapshot.map.terrain.cols, snapshot.map.terrain.rows),
   }
 
   const fog = deserializeFog(map, snapshot.fog)

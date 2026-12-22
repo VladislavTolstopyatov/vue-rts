@@ -24,12 +24,7 @@ const getVisibilityBuffer = (fog) => {
 const own = (object) => object.group === PLAYER_NATION_ID
 
 const cellIndex = (map, col, row) => {
-  if (
-    col >= 0 &&
-    row >= 0 &&
-    col < map.terrain.cols &&
-    row < map.terrain.rows
-  ) {
+  if (col >= 0 && row >= 0 && col < map.terrain.cols && row < map.terrain.rows) {
     return row * map.terrain.cols + col
   }
 
@@ -38,9 +33,7 @@ const cellIndex = (map, col, row) => {
 
 // Сохраняем разведанные клетки и память зданий
 export const serializeFog = (fog) => {
-  const buildings = Object.fromEntries(
-    Object.entries(fog.buildings).map(([id, record]) => [id, { ...record }]),
-  )
+  const buildings = Object.fromEntries(Object.entries(fog.buildings).map(([id, record]) => [id, { ...record }]))
 
   return {
     explored: [...fog.explored],
@@ -114,10 +107,7 @@ export const canSeeObject = (state, object) => {
 
 // Месторождения видны и на ранее разведанной территории
 export const canRenderObject = (state, object) => {
-  return (
-    canSeeObject(state, object) ||
-    (isResource(object) && isExplored(state.map, state.fog, object))
-  )
+  return canSeeObject(state, object) || (isResource(object) && isExplored(state.map, state.fog, object))
 }
 
 // Здание находится в разведанной области, если открыта хотя бы одна клетка основания
@@ -156,9 +146,7 @@ export const updateFog = (state) => {
   const { map, fog, elements } = state
   const visible = getVisibilityBuffer(fog)
 
-  const observers = elements.filter(
-    (object) => own(object) && (isUnit(object) || isBuilding(object)),
-  )
+  const observers = elements.filter((object) => own(object) && (isUnit(object) || isBuilding(object)))
 
   observers.forEach((object) => {
     const radius = (object.type.sight ?? DEFAULT_SIGHT) * map.gridSize
@@ -181,7 +169,7 @@ export const updateFog = (state) => {
       }
     }
   })
-  
+
   let visibilityChanged = false
 
   // Обновляем только изменившиеся клетки
@@ -202,9 +190,7 @@ export const updateFog = (state) => {
     fog.version++
   }
 
-  const seen = elements.filter(
-    (object) => isBuilding(object) && !own(object) && canSeeObject(state, object),
-  )
+  const seen = elements.filter((object) => isBuilding(object) && !own(object) && canSeeObject(state, object))
 
   const seenIds = new Set(seen.map((object) => object.id))
 
@@ -233,10 +219,7 @@ export const updateFog = (state) => {
 
     const previous = fog.buildings[id]
 
-    if (
-      !previous ||
-      Object.keys(record).some((key) => record[key] !== previous[key])
-    ) {
+    if (!previous || Object.keys(record).some((key) => record[key] !== previous[key])) {
       fog.buildings[id] = record
     }
   })
@@ -284,19 +267,10 @@ export const getFogPaths = (map, fog) => {
       }
 
       const point = (c, r) => {
-        return worldToScreen(
-          c * map.gridSize - map.width / 2,
-          r * map.gridSize - map.height / 2,
-          map.gridSize,
-        )
+        return worldToScreen(c * map.gridSize - map.width / 2, r * map.gridSize - map.height / 2, map.gridSize)
       }
 
-      const corners = [
-        point(start, row),
-        point(col, row),
-        point(col, row + 1),
-        point(start, row + 1),
-      ]
+      const corners = [point(start, row), point(col, row), point(col, row + 1), point(start, row + 1)]
 
       const coordinates = corners.map(({ x, y }) => `${x},${y}`)
       paths[kind] += `M${coordinates.join('L')}Z`
