@@ -24,7 +24,7 @@ import { computed, ref, watch } from 'vue'
 import { useStore } from 'vuex'
 import { RESOURCE_TYPES } from '@/game/objects.js'
 import { PLAYER_NATION_ID } from '@/game/nations.js'
-import { MARKET_COMMISSION, MARKET_RESOURCES, getExchangeQuote, getMarketTrade } from '@/game/market.js'
+import { MARKET_COMMISSION, MARKET_RESOURCES, getExchangeQuote } from '@/game/market.js'
 
 const props = defineProps({ buildingId: { type: Number, required: true } })
 const store = useStore()
@@ -36,7 +36,7 @@ const message = ref('')
 const balance = computed(() => store.getters['game/getNationResources'](PLAYER_NATION_ID))
 const request = computed(() => ({ buildingId: props.buildingId, from: from.value, to: to.value, amount: amount.value }))
 const received = computed(() => getExchangeQuote(from.value, to.value, amount.value))
-const allowed = computed(() => Boolean(getMarketTrade(store.state.game, request.value)))
+const allowed = computed(() => store.getters['game/canTrade'](request.value))
 watch([from, to, amount], () => {
   message.value = ''
 })
@@ -47,29 +47,35 @@ const trade = async () => {
 }
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+@use '@/assets/tokens' as tokens;
+
 .market-panel {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-}
-.market-panel input {
-  width: 75px;
-}
-.market-panel select,
-.market-panel input,
-.market-panel button {
-  background: #243421;
-  color: #f0f4e7;
-  border: 1px solid #66805b;
-  padding: 3px;
-}
-.market-panel button:disabled {
-  opacity: 0.5;
-}
-.market-panel div {
-  flex-basis: 100%;
+  gap: tokens.$spacing-medium;
+  margin-top: tokens.$spacing-medium;
+
+  input {
+    width: 75px;
+  }
+
+  select,
+  input,
+  button {
+    background: tokens.$control-background;
+    color: tokens.$control-color;
+    border: 1px solid tokens.$control-border;
+    padding: tokens.$spacing-small;
+  }
+
+  button:disabled {
+    opacity: tokens.$disabled-opacity;
+  }
+
+  div {
+    flex-basis: 100%;
+  }
 }
 </style>

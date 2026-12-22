@@ -229,6 +229,8 @@ export default {
     getResources: (state) => state.resources,
     // Доступные ресурсы на складах конкретной нации
     getNationResources: (state) => (nationId) => getNationResources(state.elements, nationId),
+    // Проверка возможности обмена ресурсов
+    canTrade: (state) => (request) => Boolean(getMarketTrade(state, request)),
     // Проверка возможности создания объекта за ресурсы
     canAfford: (state) => (nationId, cost) => canAfford(state.elements, nationId, cost),
     getScenarioName: (state) => state.scenarioName,
