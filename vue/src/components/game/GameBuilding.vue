@@ -1,9 +1,8 @@
 <template>
   <g
     class="game-building"
+    :class="{ 'game-building--remembered': building.remembered }"
     :data-element-id="building.remembered ? null : building.id"
-    :opacity="building.remembered ? 0.55 : 1"
-    :pointer-events="building.remembered ? 'none' : null"
     role="button"
     :aria-label="building.type.name"
     :aria-pressed="selected"
@@ -221,6 +220,11 @@ const model = computed(() => {
 <style scoped lang="scss">
 .game-building {
   cursor: pointer;
+
+  &--remembered {
+    opacity: 0.55;
+    pointer-events: none;
+  }
 
   &:focus:not(:focus-visible) {
     outline: none;
