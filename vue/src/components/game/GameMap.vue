@@ -73,7 +73,28 @@ const props = defineProps({
 
 const store = useStore()
 const map = computed(() => store.getters['game/getMap'])
-const fogPaths = computed(() => getFogPaths(map.value, store.getters['game/getFog']))
+const fog = computed(() => store.getters['game/getFog'])
+
+let cachedMap = null
+let cachedFog = null
+let cachedVersion = -1
+let cachedPaths = null
+
+// Пересчитываем пути только при изменении карты или тумана
+const fogPaths = computed(() => {
+  const currentMap = map.value
+  const currentFog = fog.value
+  const version = currentFog.version
+
+  if (cachedMap !== currentMap || cachedFog !== currentFog || cachedVersion !== version) {
+    cachedPaths = getFogPaths(currentMap, currentFog)
+    cachedMap = currentMap
+    cachedFog = currentFog
+    cachedVersion = version
+  }
+
+  return cachedPaths
+})
 const projected = computed(() => getProjectedSize(map.value))
 const outline = computed(() => getMapOutline(map.value))
 const gridLines = computed(() => getGridLines(map.value))

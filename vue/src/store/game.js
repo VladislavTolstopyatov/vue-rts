@@ -229,6 +229,8 @@ export default {
     getResources: (state) => state.resources,
     // Доступные ресурсы на складах конкретной нации
     getNationResources: (state) => (nationId) => getNationResources(state.elements, nationId),
+    // Проверка возможности обмена ресурсов
+    canTrade: (state) => (request) => Boolean(getMarketTrade(state, request)),
     // Проверка возможности создания объекта за ресурсы
     canAfford: (state) => (nationId, cost) => canAfford(state.elements, nationId, cost),
     getScenarioName: (state) => state.scenarioName,
@@ -291,22 +293,41 @@ export default {
     },
     [MUTATIONS.TICK]: (state, delta) => {
       state.elements.forEach((element) => {
-        if (isUnit(element)) element.attackCooldown = Math.max(0, element.attackCooldown - delta)
+        if (isUnit(element)) {
+          element.attackCooldown = Math.max(0, element.attackCooldown - delta)
+        }
       })
+
       const hasGathering = state.events.some((event) => event.type === EVENT_TYPES.GATHER)
       const goldBefore = hasGathering ? goldInWarehouses(state.elements) : null
+
       state.events = nextFrame(state.elements, state.events, delta, state.map, state.statistics)
+
       if (goldBefore) {
         for (const [nationId, total] of goldInWarehouses(state.elements)) {
           const amount = total - (goldBefore.get(nationId) ?? 0)
-          if (amount > 0) addGold(state, { nationId, amount })
+
+          if (amount > 0) {
+            addGold(state, { nationId, amount })
+          }
         }
       }
+
       if (state.elements.some(isDepleted)) {
         state.elements = state.elements.filter((element) => !isDepleted(element))
-        state.selectedIds = state.selectedIds.filter((id) => state.elements.some((element) => element.id === id))
       }
+
       updateFog(state)
+
+      // Убираем из выделения удаленные и невидимые объекты
+      const selected = state.selectedIds.filter((id) =>
+        state.elements.some((element) => element.id === id && canSeeObject(state, element)),
+      )
+
+      if (selected.length !== state.selectedIds.length) {
+        state.selectedIds = selected
+      }
+
       state.gameOver = detectGameOver(state) ?? state.gameOver
     },
   },

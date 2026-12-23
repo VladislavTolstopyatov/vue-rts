@@ -8,11 +8,14 @@ export const OBJECT_KINDS = {
   RESOURCE: 'resource',
 }
 
+// Ключ берётся из таблицы, чтобы переименование типа не меняло данные сохранений.
+const defineTypes = (types) => Object.fromEntries(Object.entries(types).map(([key, type]) => [key, { ...type, key }]))
+
 // attack: damage — сколько здоровья снимает удар, interval — секунд между ударами (скорость атаки),
 // range — дистанция удара от края юнита до края цели.
 // strength — сила персонажа (добавленная характеристика).
 // sight — радиус области видимости в клетках сетки (туман войны); без sight у типа — DEFAULT_SIGHT в fogOfWar.js.
-export const UNIT_TYPES = {
+export const UNIT_TYPES = defineTypes({
   // Сила 3: слабый юнит
   VILLAGER: {
     appearance: 'villager',
@@ -79,12 +82,12 @@ export const UNIT_TYPES = {
     cost: { wood: 10, stone: 5, ore: 0, gold: 5 },
     attack: { mode: 'ranged', damage: 4, interval: 1.5, range: 140 },
   },
-}
+})
 
 // size — сторона квадратного основания в мировых единицах (на экране — ромб), height — высота стен в пикселях,
 // spawns — ключи UNIT_TYPES, которые можно создать в этом здании, tradesResources — рынок: обмен ресурсов нации
 
-export const BUILDING_TYPES = {
+export const BUILDING_TYPES = defineTypes({
   TOWN_CENTER: {
     name: 'Городской центр',
     size: 160,
@@ -146,17 +149,17 @@ export const BUILDING_TYPES = {
     storesResources: true,
     cost: { wood: 15, stone: 10, ore: 0, gold: 0 },
   },
-}
+})
 
 // Объекты ресурсов — месторождения: не принадлежат группам, не разрушаются.
 // radius — круг основания (мешает движению), stock — сколько ресурса осталось,
 // material — подпись запаса для интерфейса.
-export const RESOURCE_TYPES = {
+export const RESOURCE_TYPES = defineTypes({
   wood: { name: 'Лес', material: 'Древесина', radius: 24, stock: 25, color: '#477c3f' },
   stone: { name: 'Каменоломня', material: 'Камень', radius: 20, stock: 25, color: '#9ea6ae' },
   ore: { name: 'Рудное месторождение', material: 'Руда', radius: 20, stock: 25, color: '#b57255' },
   gold: { name: 'Золотое месторождение', material: 'Золото', radius: 20, stock: 25, color: '#e5b747' },
-}
+})
 
 // Пустой набор ресурсов склада: все виды из RESOURCE_TYPES с нулями.
 // Единая точка правды для редактора, сценариев, сейвов и статистики.
@@ -228,9 +231,6 @@ export const getNationWarehouses = (elements, nationId) =>
       isBuilding(element) && element.type.storesResources && element.group === nationId && element.health > 0,
   )
 
-// Ключ типа объекта в его таблице типов — для сериализации при сохранении игры и сценария.
-// Сравнение по имени: объекты приходят из реактивных хранилищ (Vuex, ref) как прокси,
-// и прямое сравнение ссылок с таблицей типов всегда ложно. У ресурса ключ — его resourceType.
 export const TYPE_TABLES = {
   [OBJECT_KINDS.UNIT]: UNIT_TYPES,
   [OBJECT_KINDS.BUILDING]: BUILDING_TYPES,
@@ -238,10 +238,10 @@ export const TYPE_TABLES = {
 }
 
 export const getTypeKey = (element) => {
-  if (element.kind === OBJECT_KINDS.RESOURCE) return element.resourceType ?? null
+  if (!Object.hasOwn(TYPE_TABLES, element.kind)) return null
   const table = TYPE_TABLES[element.kind]
-  if (!table || !element.type) return null
-  return Object.keys(table).find((key) => table[key].name === element.type.name) ?? null
+  const typeKey = element.type?.key ?? (isResource(element) ? element.resourceType : null)
+  return typeof typeKey === 'string' && Object.hasOwn(table, typeKey) ? typeKey : null
 }
 
 // Проверка, занята ли точка другим объектом (коллизия). Здания проверяются квадратным
