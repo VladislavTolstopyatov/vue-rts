@@ -82,7 +82,7 @@
               <tr v-for="row in statisticsRows" :key="row.label">
                 <td>{{ row.label }}</td>
                 <td v-for="nation in nations" :key="nation.id">
-                  {{ getStatisticValue(nation.id, row) }}
+                  {{ statisticValue(nation.id, row) }}
                 </td>
               </tr>
             </tbody>
@@ -117,6 +117,7 @@ import GameResource from '@/components/game/GameResource.vue'
 import SaveMenu from '@/components/game/SaveMenu.vue'
 import SelectionPanel from '@/components/game/SelectionPanel.vue'
 import { isBuilding, isResource, getGroupColor, RESOURCE_TYPES } from '@/game/objects.js'
+import { getStatisticsRows, getStatisticValue } from '@/game/statistics.js'
 import { getScenario } from '@/game/scenarios.js'
 
 const route = useRoute()
@@ -129,36 +130,16 @@ const gameOver = computed(() => store.getters['game/getGameOver'])
 const statistics = computed(() => store.getters['game/getStatistics'])
 const nations = computed(() => store.getters['game/getNations'])
 const scenarioId = computed(() => store.getters['game/getScenarioId'])
-const statisticsRows = [
-  ...Object.entries(RESOURCE_TYPES).map(([resource, type]) => ({
-    label: `Добыто: ${type.material.toLowerCase()}`,
-    resource,
-  })),
-  {
-    label: 'Уничтожено персонажей',
-    key: 'destroyedUnits',
-  },
-  {
-    label: 'Уничтожено зданий',
-    key: 'destroyedBuildings',
-  },
-]
-// Получение значения показателя для конкретной нации
-const getStatisticValue = (nationId, row) => {
-  const nationStatistics = statistics.value?.[nationId]
-  if (!nationStatistics) return 0
-  if (row.resource) {
-    return nationStatistics.gatheredResources?.[row.resource] ?? 0
-  }
-  return nationStatistics[row.key] ?? 0
-}
+const statisticsRows = getStatisticsRows()
+const statisticValue = (nationId, row) => getStatisticValue(statistics.value, nationId, row)
 
-// Текущие запасы ресурсов на всех складах каждой нации
+// Текущие запасы ресурсов на всех складах каждой нации (без устаревших видов)
 const resources = computed(() => {
   const result = {}
 
   for (const nation of nations.value) {
-    result[nation.id] = store.getters['game/getNationResources'](nation.id)
+    const amounts = store.getters['game/getNationResources'](nation.id)
+    result[nation.id] = Object.fromEntries(Object.entries(amounts).filter(([key]) => RESOURCE_TYPES[key]))
   }
 
   return result
