@@ -3,12 +3,6 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import store from './store'
-import { router, ROUTES } from '@/router/index.js'
+import { router } from '@/router/index.js'
 
-const routes = {
-  install: (app) => {
-    app.config.globalProperties.$routes = ROUTES
-  },
-}
-
-createApp(App).use(router).use(routes).use(store).mount('#project')
+createApp(App).use(router).use(store).mount('#project')
