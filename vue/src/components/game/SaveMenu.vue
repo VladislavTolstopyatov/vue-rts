@@ -34,7 +34,7 @@
       </div>
       <div class="save-menu__actions">
         <button type="button" @click="emit('close')">Закрыть</button>
-        <RouterLink :to="{ name: $routes.INDEX }">В меню</RouterLink>
+        <RouterLink :to="{ name: ROUTES.INDEX }">В меню</RouterLink>
       </div>
     </div>
   </div>
@@ -42,6 +42,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { ROUTES } from '@/router/index.js'
 import { useStore } from 'vuex'
 import { listSaves, deleteSave, formatSaveDate } from '@/game/saves.js'
 

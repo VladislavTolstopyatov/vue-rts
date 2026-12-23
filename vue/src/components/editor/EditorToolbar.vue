@@ -210,13 +210,14 @@
       <button type="button" @click="emit('save')">Сохранить сценарий</button>
       <button type="button" @click="emit('run')">Запустить</button>
       <button type="button" class="editor-toolbar__danger" @click="emit('clear')">Убрать все объекты</button>
-      <RouterLink :to="{ name: $routes.INDEX }">В меню</RouterLink>
+      <RouterLink :to="{ name: ROUTES.INDEX }">В меню</RouterLink>
     </section>
   </aside>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { ROUTES } from '@/router/index.js'
 import { UNIT_TYPES, BUILDING_TYPES, RESOURCE_TYPES, getGroupColor } from '@/game/objects.js'
 import { relationPairs, DEFAULT_RELATION } from '@/game/nations.js'
 import { TERRAIN_TYPES } from '@/game/terrain.js'

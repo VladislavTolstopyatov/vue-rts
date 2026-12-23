@@ -138,13 +138,14 @@
       ПКМ — идти (всем выбранным), ПКМ по чужой группе — атаковать, Shift+ПКМ — в очередь, Esc — снять выбор<br />
       ПКМ по источнику ресурса выбранным крестьянином — начать добычу<br />
       Пробел — пауза. Камера: WASD / стрелки / курсор у края / зажатое колесо, масштаб — колесо мыши<br />
-      <RouterLink :to="{ name: $routes.INDEX }">В меню</RouterLink>
+      <RouterLink :to="{ name: ROUTES.INDEX }">В меню</RouterLink>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { ROUTES } from '@/router/index.js'
 import { useStore } from 'vuex'
 import MarketPanel from './MarketPanel.vue'
 import { RESOURCE_TYPES, UNIT_TYPES, BUILDING_TYPES, isResource } from '@/game/objects.js'

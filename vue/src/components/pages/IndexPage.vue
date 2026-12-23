@@ -7,14 +7,14 @@
       <h2>Редактор карт</h2>
       <p class="hint">Своя карта: местность, юниты и здания по группам, объекты ресурсов и начальные ресурсы.</p>
       <div class="row">
-        <RouterLink :to="{ name: $routes.EDITOR }" class="primary">Открыть редактор</RouterLink>
+        <RouterLink :to="{ name: ROUTES.EDITOR }" class="primary">Открыть редактор</RouterLink>
         <span class="hint">Карта квадратная, размер — число секций на сторону (N×N)</span>
       </div>
       <ul v-if="customScenarios.length" class="scenario-list">
         <li v-for="scenario in customScenarios" :key="scenario.id">
-          <RouterLink :to="{ name: $routes.GAME, query: { scenario: scenario.id } }">{{ scenario.name }}</RouterLink>
+          <RouterLink :to="{ name: ROUTES.GAME, query: { scenario: scenario.id } }">{{ scenario.name }}</RouterLink>
           <span>{{ scenario.description }}</span>
-          <RouterLink :to="{ name: $routes.EDITOR, query: { id: scenario.id } }" class="edit">Править</RouterLink>
+          <RouterLink :to="{ name: ROUTES.EDITOR, query: { id: scenario.id } }" class="edit">Править</RouterLink>
           <button type="button" class="danger" @click="removeScenario(scenario)">Удалить</button>
         </li>
       </ul>
@@ -25,7 +25,7 @@
       <h2>Сценарии</h2>
       <ul class="scenario-list">
         <li v-for="scenario in scenarios" :key="scenario.id">
-          <RouterLink :to="{ name: $routes.GAME, query: { scenario: scenario.id } }">{{ scenario.name }}</RouterLink>
+          <RouterLink :to="{ name: ROUTES.GAME, query: { scenario: scenario.id } }">{{ scenario.name }}</RouterLink>
           <span>{{ scenario.description }}</span>
         </li>
       </ul>
@@ -35,7 +35,7 @@
       <h2>Сохранённые игры</h2>
       <ul v-if="saves.some((item) => !item.empty && !item.corrupt)" class="scenario-list">
         <li v-for="item in saves" v-show="!item.empty && !item.corrupt" :key="item.slot">
-          <RouterLink :to="{ name: $routes.GAME, query: { load: item.slot } }">
+          <RouterLink :to="{ name: ROUTES.GAME, query: { load: item.slot } }">
             Слот {{ item.slot + 1 }}: {{ item.name }}
           </RouterLink>
           <span>{{ item.mapLabel }} · групп: {{ item.groups }} · {{ formatSaveDate(item.savedAt) }}</span>
@@ -48,6 +48,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { ROUTES } from '@/router/index.js'
 import { SCENARIOS } from '@/game/scenarios.js'
 import { listCustomScenarios, deleteCustomScenario } from '@/game/customScenarios.js'
 import { listSaves, formatSaveDate } from '@/game/saves.js'

@@ -85,6 +85,7 @@ export const useMapInput = (projectedSize, svgRef, callbacks = {}) => {
   const clearInput = () => {
     camera.clearInput()
     dragLast = null
+    mouse.value = null
     callbacks.onClear?.()
   }
 

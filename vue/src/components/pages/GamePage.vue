@@ -90,7 +90,7 @@
         </div>
         <div class="game-page__gameover-actions">
           <button type="button" @click="restart">Заново</button>
-          <RouterLink :to="{ name: $routes.INDEX }"> В меню </RouterLink>
+          <RouterLink :to="{ name: ROUTES.INDEX }"> В меню </RouterLink>
         </div>
       </div>
     </div>
@@ -107,6 +107,7 @@
 
 <script setup>
 import { computed, onMounted, watch, ref } from 'vue'
+import { ROUTES } from '@/router/index.js'
 import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import GameMap from '@/components/game/GameMap.vue'
